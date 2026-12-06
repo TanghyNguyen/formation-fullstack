@@ -23,7 +23,7 @@ Résultat : les 10 tests de `lib/playback-prefs.ts` passent, et l'interface est 
 React 19.2.4 et Next.js 16 (App Router) en TypeScript, Tailwind CSS 4, API Web Audio du navigateur, SVG pour les diagrammes, Vitest 5 avec jsdom pour les tests unitaires. Outils : Cursor, navigateur et ses outils de développement, GitHub. Documentation : documentation de React et documentation embarquée de Next.js.
 
 ## Avec qui
-Je travaille seul, dans le cadre de ma formation au C2RT, suivi par les formateurs. Les premiers écrans, le manche et la page Accords, datent du début du projet, où je code seul en TypeScript. Pour le lecteur, j'utilise ensuite l'assistant IA de Cursor comme outil de génération, de revue de code et de diagnostic ; je relis et teste chaque modification et je sais l'expliquer.
+Je développe ces interfaces individuellement, dans le cadre de ma formation au C2RT, suivi par les formateurs. Seul en partie au début du projet, je m'appuie ensuite sur l'assistant IA de Cursor pour générer des composants, relire mon code et diagnostiquer les défauts d'affichage ou de lecture. Je teste chaque écran dans le navigateur et je sais expliquer chaque modification.
 
 ## Informations complémentaires
 Voir le document illustratif n° 1 : capture de la page Accords avec le manche CAGED, le diagramme d'accord et le lecteur de progressions.
