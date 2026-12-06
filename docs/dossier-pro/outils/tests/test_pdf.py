@@ -45,6 +45,55 @@ def test_example_spans_measure_each_example_until_the_next_section():
     ]
 
 
+def test_last_example_without_following_section_spans_to_the_end_of_the_document():
+    headings = [Heading(0, "Exemples", 4), Heading(1, "Activité", 4), Heading(2, "Compétence", 4)]
+
+    assert example_spans(headings, total_pages=6) == [ExampleSpan("Compétence", 4, 3)]
+
+    errors, _ = check_pagination(headings, total_pages=8)
+    assert "Compétence : 5 pages (maximum 3)" in errors
+
+
+def test_convert_reports_libreoffice_timeout(tmp_path, monkeypatch):
+    import subprocess
+
+    import dp_pdf
+
+    def hanging_run(command, **kwargs):
+        assert kwargs["timeout"] == dp_pdf.CONVERSION_TIMEOUT
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(dp_pdf, "find_soffice", lambda: "soffice")
+    monkeypatch.setattr(dp_pdf.subprocess, "run", hanging_run)
+
+    with pytest.raises(RuntimeError, match="LibreOffice"):
+        convert(tmp_path / "dp.docx", "pdf", tmp_path)
+
+
+def test_finalize_reports_libreoffice_timeout(tmp_path, monkeypatch, capsys):
+    import subprocess
+
+    import dp_pdf
+    import finalize_dp
+
+    config = json.loads((ROOT / "dp.json").read_text(encoding="utf-8"))
+    examples = load_examples(write_examples(tmp_path / "exemples"))
+
+    def fake_build(target, strict=False):
+        return build(TEMPLATE, examples, config, {}, target, ROOT, strict=strict)
+
+    def hanging_run(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(finalize_dp, "OUTPUT", tmp_path / "dist" / "dossier.docx")
+    monkeypatch.setattr(finalize_dp, "build_from_repo", fake_build)
+    monkeypatch.setattr(dp_pdf, "find_soffice", lambda: "soffice")
+    monkeypatch.setattr(dp_pdf.subprocess, "run", hanging_run)
+
+    assert finalize_dp.finalize() == 1
+    assert "Erreur : LibreOffice" in capsys.readouterr().err
+
+
 def test_check_pagination_reports_errors_and_warnings():
     pages = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24]
     errors, warnings = check_pagination(headings_for(pages, 28), total_pages=31)

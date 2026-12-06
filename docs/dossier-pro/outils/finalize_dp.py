@@ -56,7 +56,7 @@ def finalize(strict: bool = False, pages: bool = False) -> int:
         errors.append("sommaire décalé après la mise à jour : relancer la génération")
 
     print(f"{total} pages — {OUTPUT.name}, {pdf.name}, {odt.name} dans {OUTPUT.parent}")
-    for span in example_spans(headings):
+    for span in example_spans(headings, total):
         print(f"  p. {span.first_page:>2} ({span.pages} p.) {span.title}")
     for warning in warnings + pagination_warnings:
         print(f"Attention : {warning}")

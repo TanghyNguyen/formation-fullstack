@@ -15,6 +15,7 @@ from pypdf import PdfReader
 SOFFICE_CANDIDATES = ("soffice", "/Applications/LibreOffice.app/Contents/MacOS/soffice")
 # Profil dédié : la conversion fonctionne même si LibreOffice est déjà ouvert.
 LIBREOFFICE_PROFILE = "file:///tmp/lo-dossier-pro"
+CONVERSION_TIMEOUT = 180  # secondes
 MAX_TOTAL_PAGES = 30
 MAX_EXAMPLE_PAGES = 3
 TARGET_EXAMPLE_PAGES = 2
@@ -55,20 +56,27 @@ def convert(source: Path, fmt: str, outdir: Path) -> Path:
     outdir.mkdir(parents=True, exist_ok=True)
     target = outdir / f"{source.stem}.{fmt}"
     target.unlink(missing_ok=True)
-    subprocess.run(
-        [
-            find_soffice(),
-            "--headless",
-            f"-env:UserInstallation={LIBREOFFICE_PROFILE}",
-            "--convert-to",
-            fmt,
-            "--outdir",
-            str(outdir),
-            str(source),
-        ],
-        check=True,
-        capture_output=True,
-    )
+    try:
+        subprocess.run(
+            [
+                find_soffice(),
+                "--headless",
+                f"-env:UserInstallation={LIBREOFFICE_PROFILE}",
+                "--convert-to",
+                fmt,
+                "--outdir",
+                str(outdir),
+                str(source),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=CONVERSION_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"LibreOffice : conversion en {fmt} de {source.name} interrompue après {CONVERSION_TIMEOUT} s"
+            " (instance LibreOffice bloquée ?)"
+        ) from exc
     if not target.is_file():
         raise RuntimeError(f"conversion en {fmt} échouée pour {source.name}")
     return target
@@ -159,14 +167,20 @@ def update_toc(document, headings: list[Heading]) -> int:
     return changed
 
 
-def example_spans(headings: list[Heading]) -> list[ExampleSpan]:
-    """Chaque compétence (niveau 2) s'étend jusqu'à la compétence suivante ou au titre de niveau 0 suivant."""
+def example_spans(headings: list[Heading], total_pages: int | None = None) -> list[ExampleSpan]:
+    """Chaque compétence (niveau 2) s'étend jusqu'à la compétence suivante, au titre de niveau 0 suivant
+    ou, à défaut, jusqu'à la dernière page du document."""
     spans: list[ExampleSpan] = []
     for index, heading in enumerate(headings):
         if heading.level != 2:
             continue
         following = next((h for h in headings[index + 1 :] if h.level in (0, 2)), None)
-        pages = following.page - heading.page if following is not None else 1
+        if following is not None:
+            pages = following.page - heading.page
+        elif total_pages is not None:
+            pages = total_pages - heading.page + 1
+        else:
+            pages = 1
         spans.append(ExampleSpan(heading.title, heading.page, pages))
     return spans
 
@@ -176,7 +190,7 @@ def check_pagination(headings: list[Heading], total_pages: int) -> tuple[list[st
     warnings: list[str] = []
     if total_pages > MAX_TOTAL_PAGES:
         errors.append(f"{total_pages} pages (maximum {MAX_TOTAL_PAGES})")
-    spans = example_spans(headings)
+    spans = example_spans(headings, total_pages)
     if len(spans) != EXPECTED_EXAMPLE_COUNT:
         errors.append(f"{len(spans)} exemples trouvés dans le PDF ({EXPECTED_EXAMPLE_COUNT} attendus)")
     for span in spans:
