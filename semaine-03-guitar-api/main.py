@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
@@ -19,6 +19,7 @@ from harmonize import harmonize_scale
 from i18n import parse_locale, scale_label
 from recommend_ai import recommend_progressions_ai
 from recommend_fallback import recommend_progressions_fallback
+from rate_limit import RateLimiter, client_id_from
 
 app = FastAPI(
     title="Guitar API",
@@ -148,6 +149,21 @@ def degree_at(
     }
 
 
+recommend_limiter = RateLimiter(
+    max_requests=int(os.getenv("RECOMMEND_RATE_LIMIT", "10")),
+    window_seconds=60,
+)
+
+
+def enforce_recommend_rate_limit(request: Request) -> None:
+    # Lecture via le module pour que les tests puissent remplacer le limiteur.
+    if not recommend_limiter.allow(client_id_from(request)):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many AI requests, please retry in a minute",
+        )
+
+
 class RecommendRequest(BaseModel):
     scale_key: str
     root_pc: int = Field(..., ge=0, le=11)
@@ -156,7 +172,10 @@ class RecommendRequest(BaseModel):
     locale: str = "fr"
 
 
-@app.post("/recommend/chords")
+@app.post(
+    "/recommend/chords",
+    dependencies=[Depends(enforce_recommend_rate_limit)],
+)
 def recommend_chords_for_scale(body: RecommendRequest):
     if body.scale_key not in SCALES:
         raise HTTPException(
