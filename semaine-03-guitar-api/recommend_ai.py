@@ -207,6 +207,8 @@ Règles :
 
 
 _CACHE_TTL_SECONDS = int(os.getenv("PROGRESSIONS_CACHE_TTL", "86400"))
+# À incrémenter quand le prompt ou le format de réponse change.
+_CACHE_KEY_VERSION = "v1"
 
 
 def _cache_enabled() -> bool:
@@ -221,7 +223,7 @@ def _cache_key(
     chord_count: int,
     locale: Locale = "fr",
 ) -> str:
-    return f"progressions:{provider_name}:{model}:{scale_key}:{root_pc}:{chord_count}:{locale}"
+    return f"progressions:{_CACHE_KEY_VERSION}:{provider_name}:{model}:{scale_key}:{root_pc}:{chord_count}:{locale}"
 
 
 def recommend_progressions_ai(

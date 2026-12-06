@@ -131,6 +131,17 @@ def test_second_call_is_served_from_cache(fake_provider):
     assert fake_provider["count"] == 1
 
 
+def test_cache_key_is_versioned():
+    key = recommend_ai._cache_key("major", 0, "groq", "m", 4, "fr")
+    assert key == "progressions:v1:groq:m:major:0:4:fr"
+
+
+def test_result_is_stored_under_versioned_key(fake_provider):
+    recommend_ai.recommend_progressions_ai("major", 0, chord_count=4)
+    stored = cache.get_cache()._store
+    assert list(stored) == ["progressions:v1:groq:test-model:major:0:4:fr"]
+
+
 def test_cache_hit_does_not_call_before_llm_call(fake_provider):
     recommend_ai.recommend_progressions_ai("major", 0, chord_count=4)
     hook_calls = []
