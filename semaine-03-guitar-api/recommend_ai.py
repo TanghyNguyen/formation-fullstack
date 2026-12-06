@@ -2,11 +2,11 @@
 
 import json
 import os
-import time
 
 from openai import APIConnectionError, APIStatusError, AuthenticationError
 from pydantic import BaseModel, Field, ValidationError
 
+from cache import get_cache
 from caged import CHORD_ORDER
 from i18n import Locale, parse_locale, pick, scale_label
 from llm_provider import resolve_llm_provider
@@ -205,8 +205,7 @@ Règles :
 """
 
 
-_CACHE: dict[str, tuple[float, dict]] = {}
-_CACHE_TTL_SECONDS = int(os.getenv("PROGRESSIONS_CACHE_TTL", "3600"))
+_CACHE_TTL_SECONDS = int(os.getenv("PROGRESSIONS_CACHE_TTL", "86400"))
 
 
 def _cache_enabled() -> bool:
@@ -221,7 +220,7 @@ def _cache_key(
     chord_count: int,
     locale: Locale = "fr",
 ) -> str:
-    return f"{provider_name}:{model}:{scale_key}:{root_pc}:{chord_count}:{locale}"
+    return f"progressions:{provider_name}:{model}:{scale_key}:{root_pc}:{chord_count}:{locale}"
 
 
 def recommend_progressions_ai(
@@ -241,16 +240,10 @@ def recommend_progressions_ai(
         scale_key, root_pc, provider.name, provider.model, chord_count, loc
     )
 
-    if (
-        not force_refresh
-        and _cache_enabled()
-        and key in _CACHE
-    ):
-        cached_at, cached_result = _CACHE[key]
-        if time.time() - cached_at < _CACHE_TTL_SECONDS:
-            result = dict(cached_result)
-            result["cached"] = True
-            return result
+    if not force_refresh and _cache_enabled():
+        cached_result = get_cache().get(key)
+        if cached_result is not None:
+            return {**cached_result, "cached": True}
 
     prompt = _build_prompt(scale_key, root_pc, chord_count, loc)
     if force_refresh:
@@ -323,5 +316,5 @@ def recommend_progressions_ai(
         "cached": False,
     }
     if _cache_enabled():
-        _CACHE[key] = (time.time(), result)
+        get_cache().set(key, result, _CACHE_TTL_SECONDS)
     return result

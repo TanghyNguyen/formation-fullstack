@@ -43,6 +43,14 @@ curl "https://TON-URL.onrender.com/health"
 
 > Free tier : cold start ~30–60 s après inactivité.
 
+### Cache Redis (Upstash)
+
+1. Crée une base Redis gratuite sur [console.upstash.com](https://console.upstash.com) (région Europe).
+2. Onglet **REST API** : copie `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`.
+3. Ajoute-les dans les variables d'environnement du service Render, puis redéploie.
+
+Sans ces variables, l'API utilise un cache en mémoire, vidé à chaque mise en veille de l'instance gratuite.
+
 ## 3. Variables Vercel (front)
 
 Projet **formation-fullstack** → **Settings** → **Environment Variables** :
