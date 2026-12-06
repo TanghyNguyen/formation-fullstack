@@ -6,8 +6,8 @@ Environnement : production (https://formation-fullstack.vercel.app), navigateur 
 
 | Niveau | Outil | Périmètre | Exécution |
 |---|---|---|---|
-| Unitaire API | pytest (56 tests, `semaine-03-guitar-api/tests/`) | gammes, CAGED, degrés, harmonisation, i18n, fournisseurs IA, validation et alignement des réponses IA, repli sans IA, cache, limitation d'appels (dont la route HTTP 429) | CI à chaque push sur `main` et à chaque pull request |
-| Unitaire front | Vitest (29 tests, `semaine-02-guitar-app/tests/unit/`) | préférences de lecture, stockage de la progression, validation des presets (Zod) | CI à chaque push (`pnpm test`), après `pnpm typecheck` |
+| Unitaire API | pytest (65 tests, `semaine-03-guitar-api/tests/`) | gammes, CAGED, degrés, harmonisation, i18n, fournisseurs IA, validation et alignement des réponses IA, repli sans IA, cache (dont l'avertissement sans Upstash), limitation d'appels (dont la route HTTP 429 et l'absence de consommation du quota sur un résultat en cache) | CI à chaque push sur `main` et à chaque pull request |
+| Unitaire front | Vitest (34 tests, `semaine-02-guitar-app/tests/unit/`) | préférences de lecture, stockage de la progression, validation des presets (Zod) | CI à chaque push (`pnpm test`), après `pnpm typecheck` |
 | Bout en bout | Playwright (2 tests, `semaine-02-guitar-app/tests/e2e/playback.spec.ts`) | parcours Accueil → « Lire » → lecteur visible sur la page Accords ; réglage « Temps / accord » conservé après rechargement | local (`pnpm test:e2e`, API lancée sur le port 8000), avant mise en production |
 | Recette manuelle | ce document | fonctionnalités utilisateur | avant chaque mise en production |
 
@@ -22,7 +22,7 @@ Colonne « Type » : **Auto** = couvert par un test automatisé (fichier indiqu�
 | R3 | US2 | Auto + Manuel (`tests/test_caged.py`) | Page Accords, fondamentale A (La), accord mineur, forme E | diagramme et manche affichent la même forme | |
 | R4 | US3 | Auto + Manuel (`tests/test_harmonize.py`) | Fondamentale C (Do), gamme Majeure, section Harmonisation diatonique | 7 accords, de I à vii° | |
 | R5 | US4 | Auto + Manuel (`tests/test_recommend_align.py`) | Section Progressions d'accords (IA), 5 accords | chaque progression compte exactement 5 accords | |
-| R6 | US4 | Auto + Manuel (`tests/test_rate_limit.py`) | Cliquer « Rafraîchir » plus de 10 fois en moins d'une minute (le chargement initial compte aussi) | nouvelles propositions jusqu'à la 10e demande ; ensuite l'API répond HTTP 429 et l'interface affiche « Impossible de charger les progressions IA pour le moment. » ; nouvel essai possible après une minute | |
+| R6 | US4 | Auto + Manuel (`tests/test_rate_limit.py`, `tests/test_cache.py`) | a) Cliquer « Rafraîchir » plus de 10 fois en moins d'une minute (chaque rafraîchissement appelle l'IA ; le chargement initial ne compte que s'il n'était pas en cache). b) Puis revenir sur une gamme / fondamentale déjà affichée | a) nouvelles propositions jusqu'à la 10e demande non servie par le cache ; ensuite l'API répond HTTP 429 et l'interface affiche « Impossible de charger les progressions IA pour le moment. » ; nouvel essai possible après une minute. b) les progressions en cache s'affichent même pendant la limitation (seuls les appels réels à l'IA consomment le quota) | |
 | R7 | US5 | Manuel | Lire une progression, régler 2 temps par accord | l'accord change tous les 2 temps | |
 | R8 | US5 | Manuel | Activer le métronome, décocher le temps 3 dans « Temps du clic » | pas de clic sur le temps 3 | |
 | R9 | US5 | Auto (`tests/e2e/playback.spec.ts`, `tests/unit/playback-prefs.test.ts`) | Sur l'accueil, « Lire » une progression ; régler « Temps / accord » à 6 ; recharger | le lecteur est visible sur la page Accords ; la valeur 6 est conservée | |

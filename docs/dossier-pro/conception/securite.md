@@ -11,11 +11,11 @@
 | A05 Mauvaise configuration | CORS restreint à `localhost:3000`, au domaine de production et aux prévisualisations Vercel du projet (expression régulière) ; méthodes GET et POST uniquement | `main.py` (`CORSMiddleware`) |
 | A07 Identification et authentification | Connexion déléguée à Google (OAuth 2.0) via Auth.js ; sessions stockées en base (`strategy: "database"`), révocables en supprimant la ligne | `auth.ts`, table `sessions` |
 | A08 Intégrité des logiciels et des données | Dépendances du front figées par `pnpm-lock.yaml` et installées en `--frozen-lockfile` en CI (côté API, `requirements.txt` ne fixe que des versions minimales) | `.github/workflows/ci.yml` |
-| A09 Journalisation | Avertissements journalisés en cas de panne Redis ; erreurs IA remontées avec un code HTTP explicite (429, 502, 503) | `cache.py`, `main.py` |
+| A09 Journalisation | Avertissements journalisés en cas de panne Redis ou d'absence de configuration Upstash ; erreurs IA remontées avec un code HTTP explicite (429, 502, 503) | `cache.py`, `main.py` |
 
 ## Validation des entrées
 
-- **Front (server actions)** : `lib/preset-schema.ts` (Zod 4). Nom de 1 à 80 caractères ; fondamentale entière de 0 à 11 (chaîne de 1 ou 2 chiffres, une valeur absente est refusée) ; type parmi `scale`, `chord`, `progression` ; position CAGED de 8 caractères au plus ; description de 500 caractères au plus ; progression de 1 à 16 accords, chacun avec une fondamentale de 0 à 11 ; identifiant de preset de 1 à 64 caractères. Les messages de validation Zod sont rédigés en français ; en production, Next.js masque le message des erreurs levées par une server action et l'interface affiche une erreur générique. (Les messages de l'API, comme le détail de l'erreur 429, sont en anglais mais ne sont pas affichés à l'utilisateur.) Testé par `tests/unit/preset-schema.test.ts`.
+- **Front (server actions)** : `lib/preset-schema.ts` (Zod 4). Nom de 1 à 80 caractères ; fondamentale entière de 0 à 11 (chaîne de 1 ou 2 chiffres, une valeur absente est refusée) ; gamme ou accord de 1 à 64 caractères ; type parmi `scale`, `chord`, `progression` ; position CAGED de 8 caractères au plus ; description de 500 caractères au plus ; progression de 1 à 16 accords, chacun avec une fondamentale de 0 à 11, un type d'accord de 1 à 32 caractères et un chiffre romain facultatif de 32 caractères au plus ; identifiant de preset de 1 à 64 caractères. Les messages de validation Zod sont rédigés en français ; en production, Next.js masque le message des erreurs levées par une server action et l'interface affiche une erreur générique. (Les messages de l'API, comme le détail de l'erreur 429, sont en anglais mais ne sont pas affichés à l'utilisateur.) Testé par `tests/unit/preset-schema.test.ts`.
 - **API** : paramètres typés et bornés par FastAPI et Pydantic (`root_pc` de 0 à 11, `chord_count` de 3 à 8) ; gamme inconnue → HTTP 404.
 - **Réponse de l'IA** (donnée externe, non fiable) : JSON validé par Pydantic (`ProgressionsPayload`), accords de type inconnu écartés, progressions de mauvaise longueur rejetées, tonalité corrigée (`_align_progressions_to_root`).
 
@@ -28,7 +28,7 @@
 
 ## Protection du quota IA
 
-- `POST /recommend/chords` est limité à `RECOMMEND_RATE_LIMIT` appels par minute et par client (10 par défaut) ; au-delà, HTTP 429. Fenêtre glissante de 60 s, protégée par un verrou (`threading.Lock`) car FastAPI exécute les dépendances synchrones dans un pool de threads ; les clients inactifs sont purgés à chaque appel.
+- `POST /recommend/chords` est limité à `RECOMMEND_RATE_LIMIT` appels réels à l'IA par minute et par client (10 par défaut) ; au-delà, HTTP 429. Seules les demandes absentes du cache (ou un rafraîchissement explicite) consomment le quota : `recommend_progressions_ai` appelle le limiteur via le paramètre `before_llm_call`, juste avant l'appel au LLM ; une réponse servie depuis le cache et une gamme inconnue (HTTP 404) ne le consomment pas. Fenêtre glissante de 60 s, protégée par un verrou (`threading.Lock`) car FastAPI exécute les routes synchrones dans un pool de threads ; les clients inactifs sont purgés à chaque appel au limiteur. Testé par `test_cache_hits_do_not_consume_quota` et `test_unknown_scale_returns_404_without_consuming_quota`.
 - Identification du client : **dernière** entrée de l'en-tête `X-Forwarded-For`, celle ajoutée par le proxy de Render ; les entrées précédentes viennent du client et peuvent être falsifiées, elles sont donc ignorées. Sans en-tête, l'adresse de la connexion (`request.client.host`). Testé par `test_forged_forwarded_prefix_does_not_bypass_limit`.
 - Cache de 24 h (Redis) : une même demande (gamme, fondamentale, nombre d'accords, langue) ne consomme le quota qu'une fois, sauf rafraîchissement explicite.
 
@@ -37,11 +37,16 @@
 - Le choix de la dernière entrée de `X-Forwarded-For` suppose **exactement un proxy de confiance** (Render) devant l'API. Si un autre proxy était ajouté (CDN, répartiteur), la dernière entrée deviendrait l'adresse de ce proxy et tous les clients partageraient le même compteur. Si l'API était exposée sans proxy, un client pourrait choisir librement son identifiant.
 - Le limiteur est en mémoire, propre au processus : il est remis à zéro à chaque redémarrage ou mise en veille de Render et n'est pas partagé entre plusieurs instances. Pour plusieurs instances, le compteur passerait dans Redis.
 - CORS ne protège que contre les autres sites ouverts dans un navigateur : un script (curl) peut appeler l'API directement. La limitation d'appels reste la vraie protection du quota.
-- Sans les variables Upstash, l'API bascule silencieusement sur le cache en mémoire : le quota est alors moins bien protégé, sans alerte.
+- Sans les variables Upstash, l'API bascule sur le cache en mémoire (avertissement `logger.warning` dans les journaux) : le cache est perdu à chaque redémarrage et le quota est alors moins bien protégé.
+- Aucun délai maximal (timeout) n'est configuré sur le client Redis : un Redis lent ralentit la requête au lieu de basculer sans cache.
+
+### À vérifier en production
+
+- Confirmer que Render ajoute exactement une adresse IP client, en dernière position de `X-Forwarded-For` : appeler `POST /recommend/chords` au-delà de la limite depuis deux réseaux en même temps (par exemple Wi-Fi et partage 4G) avec des demandes non mises en cache ; l'un doit recevoir HTTP 429 pendant que l'autre reçoit encore HTTP 200.
 
 ## RGPD
 
-- Données personnelles minimales : nom, email et avatar fournis par Google ; aucune donnée personnelle n'est envoyée à Groq. L'API FastAPI ne reçoit aucune donnée de compte, mais reçoit l'adresse IP du client (donnée personnelle selon la CNIL) : le code la conserve au plus 60 s en mémoire comme clé de limitation d'appels et ne la journalise pas. En revanche, le journal d'accès d'uvicorn (actif par défaut, `Procfile`) et les journaux de la plateforme Render enregistrent l'adresse IP de chaque requête.
+- Données personnelles minimales : nom, email et avatar fournis par Google ; aucune donnée personnelle n'est envoyée à Groq. L'API FastAPI ne reçoit aucune donnée de compte, mais reçoit l'adresse IP du client (donnée personnelle selon la CNIL) : le code la garde en mémoire comme clé de limitation d'appels lorsqu'une requête déclenche un appel à l'IA, et ne la journalise pas. L'entrée est purgée lors du premier appel suivant au limiteur (requête de n'importe quel client déclenchant un appel à l'IA) survenant après 60 s ; sans nouvelle requête, elle reste au pire en mémoire jusqu'à la mise en veille de l'instance Render. En revanche, le journal d'accès d'uvicorn (actif par défaut, `Procfile`) et les journaux de la plateforme Render enregistrent l'adresse IP de chaque requête.
 - Auth.js enregistre aussi dans la table `accounts` les jetons OAuth renvoyés par Google (colonnes `access_token`, `id_token`, `refresh_token`), en clair : la base Neon est donc une donnée sensible (accès restreint, connexion chiffrée).
 - Suppression en cascade (`onDelete: Cascade`) : supprimer un utilisateur supprime ses comptes, sessions et presets (voir [bdd.md](bdd.md)).
 - Limite : l'application ne propose pas encore de suppression de compte en libre-service ; une demande d'effacement est traitée à la main dans la base.
