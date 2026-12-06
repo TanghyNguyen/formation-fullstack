@@ -1,6 +1,6 @@
 # Soutenance CDA
 
-Ce dossier prépare l'oral : le diaporama (25 diapositives, notes du présentateur) se régénère ici. Les fiches de préparation ne sont pas encore rédigées.
+Ce dossier prépare l'oral : le diaporama (25 diapositives, notes du présentateur) se régénère ici. Les fiches de préparation sont dans `fiches/`.
 
 ## Générer le diaporama
 
