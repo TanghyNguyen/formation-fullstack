@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
@@ -172,11 +172,8 @@ class RecommendRequest(BaseModel):
     locale: str = "fr"
 
 
-@app.post(
-    "/recommend/chords",
-    dependencies=[Depends(enforce_recommend_rate_limit)],
-)
-def recommend_chords_for_scale(body: RecommendRequest):
+@app.post("/recommend/chords")
+def recommend_chords_for_scale(body: RecommendRequest, request: Request):
     if body.scale_key not in SCALES:
         raise HTTPException(
             status_code=404, detail=f"Scale '{body.scale_key}' not found"
@@ -190,6 +187,8 @@ def recommend_chords_for_scale(body: RecommendRequest):
             force_refresh=body.force_refresh,
             chord_count=body.chord_count,
             locale=locale,
+            # Seuls les appels LLM réels (cache manqué) consomment le quota.
+            before_llm_call=lambda: enforce_recommend_rate_limit(request),
         )
     except RuntimeError as exc:
         message = str(exc)

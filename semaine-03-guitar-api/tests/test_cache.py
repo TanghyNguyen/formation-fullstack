@@ -114,6 +114,53 @@ def test_second_call_is_served_from_cache(fake_provider):
     assert fake_provider["count"] == 1
 
 
+def test_cache_hit_does_not_call_before_llm_call(fake_provider):
+    recommend_ai.recommend_progressions_ai("major", 0, chord_count=4)
+    hook_calls = []
+    result = recommend_ai.recommend_progressions_ai(
+        "major", 0, chord_count=4, before_llm_call=lambda: hook_calls.append(1)
+    )
+    assert result["cached"] is True
+    assert hook_calls == []
+
+
+def test_cache_miss_calls_before_llm_call_once_before_provider(fake_provider):
+    events = []
+
+    def hook():
+        events.append(("hook", fake_provider["count"]))
+
+    recommend_ai.recommend_progressions_ai(
+        "major", 0, chord_count=4, before_llm_call=hook
+    )
+    assert events == [("hook", 0)]
+    assert fake_provider["count"] == 1
+
+
+def test_before_llm_call_error_prevents_llm_call(fake_provider):
+    def deny():
+        raise PermissionError("quota")
+
+    with pytest.raises(PermissionError):
+        recommend_ai.recommend_progressions_ai(
+            "major", 0, chord_count=4, before_llm_call=deny
+        )
+    assert fake_provider["count"] == 0
+
+
+def test_force_refresh_calls_before_llm_call(fake_provider):
+    recommend_ai.recommend_progressions_ai("major", 0, chord_count=4)
+    hook_calls = []
+    recommend_ai.recommend_progressions_ai(
+        "major",
+        0,
+        chord_count=4,
+        force_refresh=True,
+        before_llm_call=lambda: hook_calls.append(1),
+    )
+    assert hook_calls == [1]
+
+
 def test_force_refresh_bypasses_cache(fake_provider):
     recommend_ai.recommend_progressions_ai("major", 0, chord_count=4)
     recommend_ai.recommend_progressions_ai(

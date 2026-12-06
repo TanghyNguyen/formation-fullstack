@@ -21,7 +21,7 @@ class RateLimiter:
         self.window_seconds = window_seconds
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
-        # FastAPI exécute les dépendances synchrones dans un pool de threads.
+        # FastAPI exécute les routes synchrones dans un pool de threads.
         self._lock = threading.Lock()
 
     def _prune(self, now: float) -> None:

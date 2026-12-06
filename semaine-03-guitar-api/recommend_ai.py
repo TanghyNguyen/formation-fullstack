@@ -2,6 +2,7 @@
 
 import json
 import os
+from typing import Callable
 
 from openai import APIConnectionError, APIStatusError, AuthenticationError
 from pydantic import BaseModel, Field, ValidationError
@@ -230,7 +231,9 @@ def recommend_progressions_ai(
     force_refresh: bool = False,
     chord_count: int = 4,
     locale: str | Locale = "fr",
+    before_llm_call: Callable[[], None] | None = None,
 ) -> dict:
+    """`before_llm_call` n'est appelé qu'avant un vrai appel LLM (jamais sur un hit cache)."""
     if chord_count < 3 or chord_count > 8:
         raise ValueError("chord_count must be between 3 and 8")
 
@@ -244,6 +247,9 @@ def recommend_progressions_ai(
         cached_result = get_cache().get(key)
         if cached_result is not None:
             return {**cached_result, "cached": True}
+
+    if before_llm_call is not None:
+        before_llm_call()
 
     prompt = _build_prompt(scale_key, root_pc, chord_count, loc)
     if force_refresh:
