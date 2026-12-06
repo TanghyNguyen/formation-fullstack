@@ -1,5 +1,6 @@
 """Limitation simple du nombre d'appels coûteux (quota LLM) par client."""
 
+import threading
 import time
 from collections import deque
 from typing import Callable
@@ -20,6 +21,8 @@ class RateLimiter:
         self.window_seconds = window_seconds
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
+        # FastAPI exécute les dépendances synchrones dans un pool de threads.
+        self._lock = threading.Lock()
 
     def _prune(self, now: float) -> None:
         for client_id in list(self._hits):
@@ -30,13 +33,14 @@ class RateLimiter:
                 del self._hits[client_id]
 
     def allow(self, client_id: str) -> bool:
-        now = self._clock()
-        self._prune(now)
-        hits = self._hits.setdefault(client_id, deque())
-        if len(hits) >= self.max_requests:
-            return False
-        hits.append(now)
-        return True
+        with self._lock:
+            now = self._clock()
+            self._prune(now)
+            hits = self._hits.setdefault(client_id, deque())
+            if len(hits) >= self.max_requests:
+                return False
+            hits.append(now)
+            return True
 
 
 def client_id_from(request: Request) -> str:

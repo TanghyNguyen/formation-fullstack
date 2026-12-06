@@ -27,6 +27,11 @@ def test_client_id_falls_back_to_host():
     assert client_id_from(fake_request({})) == "9.9.9.9"
 
 
+def test_client_id_unknown_without_client():
+    request = SimpleNamespace(headers={}, client=None)
+    assert client_id_from(request) == "unknown"
+
+
 def test_expired_clients_are_removed():
     clock = FakeClock()
     limiter = RateLimiter(max_requests=1, window_seconds=60, clock=clock)
