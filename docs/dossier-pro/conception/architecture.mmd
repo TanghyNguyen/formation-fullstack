@@ -1,0 +1,10 @@
+flowchart LR
+    U["Navigateur<br/>(guitariste)<br/>composants client React"] -->|"HTTPS (pages, server actions)"| V["Vercel<br/>Next.js 16<br/>(Server Components + server actions)"]
+    U -->|"HTTPS REST (fetch client)<br/>notes, harmonisation,<br/>progressions IA, frettes"| R["Render<br/>FastAPI<br/>(logique musicale)"]
+    V -->|"Auth.js (OAuth 2.0)"| G["Google OAuth"]
+    V -->|"Prisma (SQL)"| N[("Neon<br/>PostgreSQL")]
+    V -->|"HTTPS REST (fetch serveur)<br/>gammes, types d'accords,<br/>bibliothèque, degrés"| R
+    R -->|"REST (clé/valeur, TTL)"| C[("Upstash<br/>Redis")]
+    R -->|"API compatible OpenAI"| L["Groq<br/>LLM"]
+    GH["GitHub<br/>(dépôt + CI Actions :<br/>pytest, typecheck, Vitest)"] -.->|"push sur main :<br/>déploiement automatique"| V
+    GH -.->|"push sur main :<br/>déploiement automatique"| R

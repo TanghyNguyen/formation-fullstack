@@ -66,4 +66,4 @@ Toutes les clés étrangères `user_id` référencent `users.id` avec `ON DELETE
 
 ## Données NoSQL
 
-Les progressions générées par l'IA sont mises en cache dans Redis (Upstash), au format clé/valeur avec expiration : voir `architecture.md`.
+Les progressions générées par l'IA sont mises en cache dans Redis (Upstash), au format clé/valeur avec expiration : voir [architecture.md](architecture.md).
