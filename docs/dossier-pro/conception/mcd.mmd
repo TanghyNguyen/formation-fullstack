@@ -1,0 +1,48 @@
+erDiagram
+    USER ||--o{ ACCOUNT : "se connecte via"
+    USER ||--o{ SESSION : "ouvre"
+    USER ||--o{ PRESET : "enregistre"
+    USER {
+        string id PK "cuid"
+        string name "nullable"
+        string email UK "nullable"
+        datetime email_verified "nullable"
+        string image "nullable"
+    }
+    ACCOUNT {
+        string id PK "cuid"
+        string user_id FK
+        string type
+        string provider "UK (provider, provider_account_id)"
+        string provider_account_id
+        string refresh_token "nullable"
+        string access_token "nullable"
+        int expires_at "nullable"
+        string token_type "nullable"
+        string scope "nullable"
+        string id_token "nullable"
+        string session_state "nullable"
+    }
+    SESSION {
+        string id PK "cuid"
+        string session_token UK
+        string user_id FK
+        datetime expires
+    }
+    PRESET {
+        string id PK "cuid"
+        string user_id FK
+        string name
+        int rootPc "0..11"
+        string scaleOrChord
+        string type "scale | chord | progression"
+        string cagedPos "nullable"
+        string description "nullable"
+        json chords "nullable, progression uniquement"
+        datetime createdAt "défaut now()"
+    }
+    VERIFICATION_TOKEN {
+        string identifier "UK (identifier, token)"
+        string token
+        datetime expires
+    }
