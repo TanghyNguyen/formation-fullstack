@@ -64,6 +64,21 @@ describe("parsePresetForm", () => {
     ).toThrow("Description trop longue.");
   });
 
+  it("accepte la clé de gamme la plus longue", () => {
+    const input = parsePresetForm(
+      form({ name: "X", rootPc: "0", scaleOrChord: "doubleHarmonicMinor", type: "scale" }),
+    );
+    expect(input.scaleOrChord).toBe("doubleHarmonicMinor");
+  });
+
+  it("refuse une gamme ou un accord trop long", () => {
+    expect(() =>
+      parsePresetForm(
+        form({ name: "X", rootPc: "0", scaleOrChord: "a".repeat(65), type: "scale" }),
+      ),
+    ).toThrow("Gamme ou accord trop long.");
+  });
+
   it("refuse une position CAGED invalide", () => {
     expect(() =>
       parsePresetForm(
@@ -97,6 +112,24 @@ describe("parseProgressionChords", () => {
   it("refuse une fondamentale d'accord invalide", () => {
     expect(() =>
       parseProgressionChords(JSON.stringify([{ root_pc: 13, chord_type: "M" }])),
+    ).toThrow("Accord invalide.");
+  });
+
+  it("accepte des types d'accord et chiffres romains réels", () => {
+    expect(
+      parseProgressionChords(JSON.stringify([{ root_pc: 10, chord_type: "madd9", roman: "bVIImaj7" }])),
+    ).toEqual([{ root_pc: 10, chord_type: "madd9", roman: "bVIImaj7" }]);
+  });
+
+  it("refuse un type d'accord trop long", () => {
+    expect(() =>
+      parseProgressionChords(JSON.stringify([{ root_pc: 0, chord_type: "M".repeat(33) }])),
+    ).toThrow("Accord invalide.");
+  });
+
+  it("refuse un chiffre romain trop long", () => {
+    expect(() =>
+      parseProgressionChords(JSON.stringify([{ root_pc: 0, chord_type: "M", roman: "I".repeat(33) }])),
     ).toThrow("Accord invalide.");
   });
 

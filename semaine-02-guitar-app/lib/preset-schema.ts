@@ -2,8 +2,8 @@ import { z } from "zod";
 
 const progressionChordSchema = z.object({
   root_pc: z.number().int().min(0).max(11),
-  chord_type: z.string().trim().min(1),
-  roman: z.string().trim().optional(),
+  chord_type: z.string().trim().min(1).max(32, "Type d'accord trop long."),
+  roman: z.string().trim().max(32, "Chiffre romain trop long.").optional(),
 });
 
 const progressionChordsSchema = z
@@ -35,7 +35,8 @@ const presetInputSchema = z.object({
   scaleOrChord: z
     .string({ error: "Gamme ou accord invalide." })
     .trim()
-    .min(1, "Gamme ou accord requis."),
+    .min(1, "Gamme ou accord requis.")
+    .max(64, "Gamme ou accord trop long."),
   type: z.enum(["scale", "chord", "progression"], { error: "Type de preset invalide." }),
   cagedPos: optionalText(8, "Position CAGED invalide."),
   description: optionalText(500, "Description trop longue."),
