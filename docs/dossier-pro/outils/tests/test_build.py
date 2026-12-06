@@ -72,8 +72,29 @@ def test_fill_rich_writes_paragraphs_with_bold_code_and_bullets():
     bold = runs[1].find(qn("w:rPr")).find(qn("w:b"))
     assert bold is not None and bold.get(qn("w:val")) is None
     fonts = runs[3].find(qn("w:rPr")).find(qn("w:rFonts"))
-    assert fonts.get(qn("w:ascii")) == "Consolas"
+    assert fonts.get(qn("w:ascii")) == "Courier New"
     assert "Cliquez" not in text_of(sdt)
+
+
+def test_build_removes_placeholder_look_from_activity_titles(tmp_path, config):
+    output = tmp_path / "dp.docx"
+    build(TEMPLATE, load_examples(write_examples(tmp_path / "exemples")), config, {}, output, ROOT)
+
+    slots = find_example_slots(Document(str(output)))
+    for key in ALL_KEYS:
+        titre = slots[key].titre
+        assert "APPLICATION" in text_of(titre).upper()
+        assert PLACEHOLDER_STYLE not in [s.get(qn("w:val")) for s in titre.iter(qn("w:rStyle"))]
+        assert not list(titre.iter(qn("w:shd")))
+
+
+def test_build_keeps_illustration_titles_with_their_picture(tmp_path, config):
+    output = tmp_path / "dp.docx"
+    build(TEMPLATE, load_examples(write_examples(tmp_path / "exemples")), config, {}, output, ROOT)
+
+    for title, _ in find_illustration_slots(Document(str(output))):
+        for paragraph in title.iter(qn("w:p")):
+            assert paragraph.find(qn("w:pPr")).find(qn("w:keepNext")) is not None
 
 
 def test_fill_rich_with_no_blocks_leaves_an_empty_paragraph():

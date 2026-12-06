@@ -26,4 +26,4 @@ React 19.2.4 et Next.js 16 (App Router) en TypeScript, Tailwind CSS 4, API Web A
 Je développe ces interfaces individuellement, dans le cadre de ma formation au C2RT, suivi par les formateurs. Seul en partie au début du projet, je m'appuie ensuite sur l'assistant IA de Cursor pour générer des composants, relire mon code et diagnostiquer les défauts d'affichage ou de lecture. Je teste chaque écran dans le navigateur et je sais expliquer chaque modification.
 
 ## Informations complémentaires
-Voir le document illustratif n° 1 : capture de la page Accords avec le manche CAGED, le diagramme d'accord et le lecteur de progressions.
+Voir le document illustratif n° 1 : capture de la page Accords avec le manche CAGED, le diagramme d'accord et la bibliothèque d'accords.

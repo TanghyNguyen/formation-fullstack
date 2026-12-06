@@ -12,6 +12,7 @@ from docx import Document
 
 from dp_docx import (
     TemplateError,
+    clear_prefilled_look,
     fill_date,
     fill_picture,
     fill_rich,
@@ -19,6 +20,7 @@ from dp_docx import (
     find_example_slots,
     find_illustration_slots,
     find_sdt_by_text,
+    keep_with_next,
 )
 from dp_markdown import Example, ExampleError, parse_example
 
@@ -48,6 +50,7 @@ def load_examples(directory: Path) -> dict[tuple[int, int], Example]:
 
 
 def _fill_example(slots, example: Example, organisme: str) -> None:
+    clear_prefilled_look(slots.titre)
     fill_rich(slots.taches, example.sections["taches"])
     fill_rich(slots.moyens, example.sections["moyens"])
     fill_rich(slots.avec_qui, example.sections["avec_qui"])
@@ -115,6 +118,7 @@ def build(
         raise TemplateError(f"{len(illustrations)} illustrations pour {len(pairs)} emplacements")
     for (title_sdt, picture_sdt), item in zip(pairs, illustrations):
         fill_text(title_sdt, item["titre"])
+        keep_with_next(title_sdt)
         fill_picture(document, picture_sdt, (base_dir / item["image"]).resolve())
 
     output.parent.mkdir(parents=True, exist_ok=True)

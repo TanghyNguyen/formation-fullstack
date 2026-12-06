@@ -1,7 +1,7 @@
 ---
 activite: 2
 exemple: 2
-service: Formation CDA — projet Guitar App, architecture front, API et données
+service: Formation CDA — projet Guitar App, architecture logicielle
 du: 2026-07-15
 au: 2026-12-06
 ---

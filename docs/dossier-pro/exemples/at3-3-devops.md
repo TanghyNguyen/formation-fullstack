@@ -1,7 +1,7 @@
 ---
 activite: 3
 exemple: 3
-service: Formation CDA — projet Guitar App, chaîne d'intégration et de livraison
+service: Formation CDA — projet Guitar App, intégration et livraison continues
 du: 2026-07-18
 au: 2026-12-06
 ---

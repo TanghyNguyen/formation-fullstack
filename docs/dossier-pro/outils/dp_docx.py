@@ -29,7 +29,7 @@ ILLUSTRATIONS_HEADING = "Document(s) illustrant(s) la pratique professionnelle"
 ANNEXES_HEADING = "Annexe(s)"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 W14 = "http://schemas.microsoft.com/office/word/2010/wordml"
-CODE_FONT = "Consolas"
+CODE_FONT = "Courier New"
 
 
 class TemplateError(RuntimeError):
@@ -38,6 +38,7 @@ class TemplateError(RuntimeError):
 
 @dataclass
 class ExampleSlots:
+    titre: etree._Element | None = None
     taches: etree._Element | None = None
     moyens: etree._Element | None = None
     avec_qui: etree._Element | None = None
@@ -92,6 +93,8 @@ def find_example_slots(document) -> dict[tuple[int, int], ExampleSlots]:
             elif text.startswith("Exemple n°") and activite is not None:
                 current = ExampleSlots()
                 slots[(activite, int(text.rsplit(" ", 1)[-1]))] = current
+            elif current is not None and current.titre is None:
+                current.titre = next(element.iter(qn("w:sdt")), None)
             elif current is not None:
                 pending = next((key for prefix, key in RUBRIQUES if text.startswith(prefix)), None)
         elif tag == "sdt" and current is not None and pending is not None:
@@ -111,7 +114,7 @@ def find_example_slots(document) -> dict[tuple[int, int], ExampleSlots]:
     if set(slots) != EXPECTED_EXAMPLES:
         raise TemplateError(f"exemples trouvés dans le modèle : {sorted(slots)}")
     for key, slot in slots.items():
-        fields = (slot.taches, slot.moyens, slot.avec_qui, slot.complements, slot.organisme, slot.service)
+        fields = (slot.titre, slot.taches, slot.moyens, slot.avec_qui, slot.complements, slot.organisme, slot.service)
         if None in fields or len(slot.dates) != 2:
             raise TemplateError(f"champs incomplets pour l'exemple {key[0]}-{key[1]}")
     return slots
@@ -159,6 +162,28 @@ def _clear_placeholder(sdt: etree._Element) -> None:
     for shading in list(content.iter(qn("w:shd"))):
         if _local(shading.getparent()) == "rPr":
             shading.getparent().remove(shading)
+
+
+def clear_prefilled_look(sdt: etree._Element) -> None:
+    """Retire l'aspect « texte d'aide » (gris, surligné) d'un champ déjà rempli par le modèle."""
+    looks_like_help = [
+        style.getparent() for style in sdt.iter(qn("w:rStyle")) if style.get(qn("w:val")) == PLACEHOLDER_STYLE
+    ]
+    for rpr in looks_like_help:
+        for child in list(rpr):
+            if _local(child) in ("rStyle", "color", "shd"):
+                rpr.remove(child)
+
+
+def keep_with_next(sdt: etree._Element) -> None:
+    for paragraph in sdt.iter(qn("w:p")):
+        properties = paragraph.find(qn("w:pPr"))
+        if properties is None:
+            properties = OxmlElement("w:pPr")
+            paragraph.insert(0, properties)
+        if properties.find(qn("w:keepNext")) is None:
+            leading = sum(1 for child in properties if _local(child) in ("pStyle", "keepNext"))
+            properties.insert(leading, OxmlElement("w:keepNext"))
 
 
 def _set_texts(sdt: etree._Element, value: str) -> None:
