@@ -49,6 +49,28 @@ describe("parsePresetForm", () => {
       parsePresetForm(form({ name: "X", rootPc: "0", scaleOrChord: "major", type: "admin" })),
     ).toThrow("Type de preset invalide.");
   });
+
+  it("refuse une description trop longue", () => {
+    expect(() =>
+      parsePresetForm(
+        form({
+          name: "X",
+          rootPc: "0",
+          scaleOrChord: "major",
+          type: "progression",
+          description: "a".repeat(501),
+        }),
+      ),
+    ).toThrow("Description trop longue.");
+  });
+
+  it("refuse une position CAGED invalide", () => {
+    expect(() =>
+      parsePresetForm(
+        form({ name: "X", rootPc: "0", scaleOrChord: "M", type: "chord", cagedPos: "ABCDEFGHI" }),
+      ),
+    ).toThrow("Position CAGED invalide.");
+  });
 });
 
 describe("parseProgressionChords", () => {

@@ -11,27 +11,34 @@ const progressionChordsSchema = z
   .min(1, "La progression doit contenir au moins un accord.")
   .max(16, "Une progression contient au plus 16 accords.");
 
-const optionalText = (max: number) =>
+const optionalText = (max: number, message: string) =>
   z
-    .string()
+    .string({ error: message })
     .trim()
-    .max(max)
+    .max(max, message)
     .nullish()
     .transform((value) => (value ? value : null));
 
 const presetInputSchema = z.object({
-  name: z.string().trim().min(1, "Le nom du preset est requis.").max(80, "Nom trop long."),
+  name: z
+    .string({ error: "Nom du preset invalide." })
+    .trim()
+    .min(1, "Le nom du preset est requis.")
+    .max(80, "Nom trop long."),
   // Pas de z.coerce : Number("") vaut 0 et accepterait une fondamentale absente.
   rootPc: z
-    .string()
+    .string({ error: "Fondamentale invalide." })
     .trim()
     .regex(/^\d{1,2}$/, "Fondamentale invalide.")
     .transform(Number)
-    .pipe(z.number().max(11, "Fondamentale invalide.")),
-  scaleOrChord: z.string().trim().min(1, "Gamme ou accord requis."),
+    .pipe(z.number({ error: "Fondamentale invalide." }).max(11, "Fondamentale invalide.")),
+  scaleOrChord: z
+    .string({ error: "Gamme ou accord invalide." })
+    .trim()
+    .min(1, "Gamme ou accord requis."),
   type: z.enum(["scale", "chord", "progression"], { error: "Type de preset invalide." }),
-  cagedPos: optionalText(8),
-  description: optionalText(500),
+  cagedPos: optionalText(8, "Position CAGED invalide."),
+  description: optionalText(500, "Description trop longue."),
 });
 
 export type ProgressionChord = {
