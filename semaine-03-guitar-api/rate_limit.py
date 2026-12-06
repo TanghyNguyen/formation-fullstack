@@ -21,11 +21,18 @@ class RateLimiter:
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
 
+    def _prune(self, now: float) -> None:
+        for client_id in list(self._hits):
+            hits = self._hits[client_id]
+            while hits and now - hits[0] >= self.window_seconds:
+                hits.popleft()
+            if not hits:
+                del self._hits[client_id]
+
     def allow(self, client_id: str) -> bool:
         now = self._clock()
+        self._prune(now)
         hits = self._hits.setdefault(client_id, deque())
-        while hits and now - hits[0] >= self.window_seconds:
-            hits.popleft()
         if len(hits) >= self.max_requests:
             return False
         hits.append(now)
@@ -33,8 +40,10 @@ class RateLimiter:
 
 
 def client_id_from(request: Request) -> str:
-    # Render place l'IP réelle du client dans X-Forwarded-For.
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    # Le proxy Render ajoute l'IP réelle en dernier ; les entrées précédentes
+    # viennent du client et peuvent être falsifiées.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    entries = [entry.strip() for entry in forwarded.split(",") if entry.strip()]
+    if entries:
+        return entries[-1]
     return request.client.host if request.client else "unknown"
