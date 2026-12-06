@@ -68,7 +68,7 @@ Application web pour visualiser **gammes** et **accords** sur le manche d'une gu
 | Base | **Neon** Postgres, **Prisma 7** |
 | Auth | **Auth.js v5** + Google OAuth |
 | IA | Groq (prod) / Ollama (local) / OpenAI optionnel |
-| Deploy | **Vercel** (front) + **Railway** (API) |
+| Deploy | **Vercel** (front) + **Render** (API) |
 
 ## Démarrage local (2 terminaux)
 
@@ -109,7 +109,7 @@ pnpm build
 ## Déploiement
 
 - **Vercel** : Root Directory = `semaine-02-guitar-app` + toutes les variables ci-dessus
-- **Railway** : Root Directory = `semaine-03-guitar-api` + Procfile
+- **Render** : Root Directory = `semaine-03-guitar-api` + Start Command `uvicorn main:app --host 0.0.0.0 --port $PORT` (voir `semaine-03-guitar-api/DEPLOY-GROQ.md`)
 - **CI** : GitHub Actions (`.github/workflows/ci.yml`) — pytest API + typecheck front
 
 ---

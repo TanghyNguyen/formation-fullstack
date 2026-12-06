@@ -60,7 +60,7 @@ export const en: { [K in keyof typeof fr]: string } = {
   "home.aiErrorKey":
     "AI key not configured on the API (GROQ_API_KEY or OPENAI_API_KEY).",
   "home.aiErrorInvalid":
-    "Missing or invalid AI key — set GROQ_API_KEY on Railway (see DEPLOY-GROQ.md).",
+    "The AI service is misconfigured on the server. Please try again later.",
   "home.aiErrorGeneric": "Could not load AI progressions right now.",
   "home.myProgressions": "My progressions",
   "home.viewOnCaged": "View this chord on the CAGED fretboard",

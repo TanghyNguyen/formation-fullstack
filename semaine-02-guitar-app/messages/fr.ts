@@ -58,7 +58,7 @@ export const fr = {
   "home.aiErrorKey":
     "Clé IA non configurée sur l'API (GROQ_API_KEY ou OPENAI_API_KEY).",
   "home.aiErrorInvalid":
-    "Clé IA manquante ou invalide — configure GROQ_API_KEY sur Railway (voir DEPLOY-GROQ.md).",
+    "Le service d'IA est mal configuré sur le serveur. Réessayez plus tard.",
   "home.aiErrorGeneric":
     "Impossible de charger les progressions IA pour le moment.",
   "home.myProgressions": "Mes progressions",

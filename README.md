@@ -48,7 +48,7 @@ Application pour visualiser **gammes** et **accords** sur le manche. Logique mus
 | Données | **Prisma 7**, **Neon** (Postgres), Server Actions |
 | API | **FastAPI**, **Pydantic**, **Uvicorn**, Python 3.12+, **pytest** |
 | IA | **Groq** (prod), **Ollama** (local), OpenAI optionnel |
-| Deploy | **Vercel** (front) + **Railway** (API) |
+| Deploy | **Vercel** (front) + **Render** (API) |
 
 ### Démarrage rapide
 
