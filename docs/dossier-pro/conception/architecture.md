@@ -19,7 +19,7 @@ Source du diagramme : `architecture.mmd`.
 - **Côté serveur (Vercel → Render)** : les Server Components `app/page.tsx` et `app/chords/page.tsx` appellent `fetchScales`, `fetchChordTypes`, `fetchChordLibrary` et `fetchDegreeStyles` (`lib/guitar-api.ts`) pour le premier affichage.
 - **Côté navigateur (navigateur → Render)** : les composants client `HomePageClient` et `ChordsPageClient` appellent directement l'API pour les données qui dépendent des choix de l'utilisateur (`fetchScaleNotes`, `fetchScaleHarmonization`, `fetchChordProgressions`, `fetchChordFrets`). L'URL de l'API est donc publique (`NEXT_PUBLIC_GUITAR_API_URL`) et l'API autorise par CORS les seuls domaines Vercel du projet.
 
-L'API ne détient aucune donnée personnelle : elle ne reçoit ni session ni identifiant d'utilisateur. Les presets ne transitent que par les server actions de Next.js.
+L'API ne reçoit ni session ni identifiant d'utilisateur. Seule donnée personnelle : l'adresse IP du client, conservée au plus 60 s en mémoire comme clé de limitation d'appels et non journalisée par le code (le journal d'accès d'uvicorn et Render l'enregistrent toutefois, voir `securite.md`). Les presets ne transitent que par les server actions de Next.js.
 
 ## Justification des choix
 
@@ -47,5 +47,5 @@ L'API ne détient aucune donnée personnelle : elle ne reçoit ni session ni ide
 ## Intégration et déploiement continus
 
 - GitHub Actions (`.github/workflows/ci.yml`), à chaque push sur `main` et à chaque pull request : `pytest` pour l'API ; `pnpm typecheck` et `pnpm test` (Vitest) pour le front.
-- Vercel (dossier racine `semaine-02-guitar-app`) et Render (dossier racine `semaine-03-guitar-api`) sont reliés au dépôt GitHub et redéploient à chaque push sur `main`. La CI ne déclenche pas ces déploiements et le dépôt ne les conditionne pas à son succès : un push qui casse les tests est quand même déployé.
+- Vercel (dossier racine `semaine-02-guitar-app`) et Render (dossier racine `semaine-03-guitar-api`) sont reliés au dépôt GitHub. Configuration attendue, à vérifier dans les tableaux de bord Vercel et Render : redéploiement automatique à chaque push sur `main`. La CI ne déclenche aucun déploiement et le dépôt ne conditionne pas le déploiement à son succès : sauf réglage contraire dans ces tableaux de bord, un push qui casse les tests est quand même déployé.
 - Les tests Playwright (`tests/e2e/`) s'exécutent en local, avant mise en production.

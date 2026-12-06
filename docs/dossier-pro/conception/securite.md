@@ -15,7 +15,7 @@
 
 ## Validation des entrées
 
-- **Front (server actions)** : `lib/preset-schema.ts` (Zod 4). Nom de 1 à 80 caractères ; fondamentale entière de 0 à 11 (chaîne de 1 ou 2 chiffres, une valeur absente est refusée) ; type parmi `scale`, `chord`, `progression` ; position CAGED de 8 caractères au plus ; description de 500 caractères au plus ; progression de 1 à 16 accords, chacun avec une fondamentale de 0 à 11 ; identifiant de preset de 1 à 64 caractères. Tous les messages d'erreur sont en français. Testé par `tests/unit/preset-schema.test.ts`.
+- **Front (server actions)** : `lib/preset-schema.ts` (Zod 4). Nom de 1 à 80 caractères ; fondamentale entière de 0 à 11 (chaîne de 1 ou 2 chiffres, une valeur absente est refusée) ; type parmi `scale`, `chord`, `progression` ; position CAGED de 8 caractères au plus ; description de 500 caractères au plus ; progression de 1 à 16 accords, chacun avec une fondamentale de 0 à 11 ; identifiant de preset de 1 à 64 caractères. Les messages de validation Zod sont rédigés en français ; en production, Next.js masque le message des erreurs levées par une server action et l'interface affiche une erreur générique. (Les messages de l'API, comme le détail de l'erreur 429, sont en anglais mais ne sont pas affichés à l'utilisateur.) Testé par `tests/unit/preset-schema.test.ts`.
 - **API** : paramètres typés et bornés par FastAPI et Pydantic (`root_pc` de 0 à 11, `chord_count` de 3 à 8) ; gamme inconnue → HTTP 404.
 - **Réponse de l'IA** (donnée externe, non fiable) : JSON validé par Pydantic (`ProgressionsPayload`), accords de type inconnu écartés, progressions de mauvaise longueur rejetées, tonalité corrigée (`_align_progressions_to_root`).
 
@@ -41,7 +41,7 @@
 
 ## RGPD
 
-- Données personnelles minimales : nom, email et avatar fournis par Google ; aucune donnée personnelle n'est envoyée à l'API FastAPI ni à Groq.
+- Données personnelles minimales : nom, email et avatar fournis par Google ; aucune donnée personnelle n'est envoyée à Groq. L'API FastAPI ne reçoit aucune donnée de compte, mais reçoit l'adresse IP du client (donnée personnelle selon la CNIL) : le code la conserve au plus 60 s en mémoire comme clé de limitation d'appels et ne la journalise pas. En revanche, le journal d'accès d'uvicorn (actif par défaut, `Procfile`) et les journaux de la plateforme Render enregistrent l'adresse IP de chaque requête.
 - Auth.js enregistre aussi dans la table `accounts` les jetons OAuth renvoyés par Google (colonnes `access_token`, `id_token`, `refresh_token`), en clair : la base Neon est donc une donnée sensible (accès restreint, connexion chiffrée).
 - Suppression en cascade (`onDelete: Cascade`) : supprimer un utilisateur supprime ses comptes, sessions et presets (voir [bdd.md](bdd.md)).
 - Limite : l'application ne propose pas encore de suppression de compte en libre-service ; une demande d'effacement est traitée à la main dans la base.

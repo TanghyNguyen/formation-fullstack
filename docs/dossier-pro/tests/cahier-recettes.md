@@ -29,11 +29,11 @@ Colonne « Type » : **Auto** = couvert par un test automatisé (fichier indiqu�
 | R10 | US6 | Manuel | Non connecté : chercher à enregistrer une progression | message « Connecte-toi pour enregistrer cette progression. », aucun formulaire d'enregistrement | |
 | R11 | US6 | Manuel | Se connecter avec Google | retour sur l'application, bouton « Se déconnecter » affiché | |
 | R12 | US6 | Manuel | Connecté : enregistrer un preset de gamme (bouton « Sauvegarder »), puis le supprimer (« Supprimer », confirmer) | le preset apparaît dans la liste, puis disparaît après confirmation | |
-| R13 | US6 | Auto (`tests/unit/preset-schema.test.ts`) | Envoyer un preset invalide (nom vide, fondamentale hors 0 à 11, type inconnu) | refus avec un message en français, rien n'est enregistré | |
+| R13 | US6 | Auto (`tests/unit/preset-schema.test.ts`) + Manuel | Envoyer un preset invalide (nom vide, fondamentale hors 0 à 11, type inconnu) | rien n'est enregistré. Le message en français est vérifié au niveau unitaire (`preset-schema.test.ts`) ; dans l'interface, `createPreset` est une action de formulaire sans gestion d'erreur, donc en production Next.js affiche une erreur générique | |
 | R14 | US6 | Manuel | Propriété des presets : voir la procédure ci-dessous | le preset de l'utilisateur A n'est pas supprimé par l'utilisateur B | |
 | R15 | US7 | Manuel | Basculer en EN | libellés et noms de gammes en anglais ; langue conservée après rechargement | |
 | R16 | US8 | Manuel | Basculer en thème clair puis recharger | thème conservé | |
-| R17 | — | Manuel, en local (`tests/test_recommend_fallback.py` couvre le générateur) | Lancer l'API en local avec une clé `GROQ_API_KEY` invalide, demander des progressions | progressions de repli affichées avec le message « IA indisponible — progressions de secours affichées. » | |
+| R17 | — | Manuel, en local (`tests/test_recommend_fallback.py` couvre le générateur) | Lancer l'API en local avec `AI_PROVIDER=groq` (le fournisseur par défaut est `ollama`) et une clé `GROQ_API_KEY` invalide, demander des progressions | progressions de repli affichées avec le message « IA indisponible — progressions de secours affichées. » | |
 
 ## Procédure R14 : un utilisateur ne peut pas supprimer le preset d'un autre
 
@@ -45,4 +45,4 @@ Ce contrôle d'accès (filtre `{ id, userId }` dans `deletePreset`, `app/actions
 4. Dans l'onglet Réseau, repérer la requête POST de la server action (en-tête `Next-Action`, corps `["<id de Preset B>"]`) ; clic droit → « Copy as fetch ».
 5. Dans la console du profil B, coller la requête en remplaçant l'identifiant par celui de « Preset A », puis l'exécuter.
 6. Résultat attendu : la requête aboutit sans erreur visible (la suppression filtrée ne trouve aucune ligne), mais « Preset A » est toujours présent dans la base et dans la liste du profil A après rechargement.
-7. Contre-épreuve : déconnecté, rejouer la même requête : la server action échoue (`Unauthorized`), rien n'est supprimé.
+7. Contre-épreuve : déconnecté, rejouer la même requête : la server action échoue (erreur serveur générique en production : Next.js masque le message `Unauthorized`), rien n'est supprimé.
