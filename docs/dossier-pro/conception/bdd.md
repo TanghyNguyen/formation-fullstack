@@ -4,14 +4,16 @@ SGBD : PostgreSQL hébergé sur Neon (offre gratuite). ORM : Prisma 7. Schéma :
 
 ## Dictionnaire des données (entité Preset)
 
+Les tables `users`, `accounts`, `sessions` et `verification_tokens` sont imposées par la bibliothèque Auth.js (adaptateur Prisma) : leur structure n'est pas un choix du projet, c'est pourquoi le dictionnaire ne détaille que l'entité métier Preset.
+
 | Attribut | Type | Contraintes | Rôle |
 |---|---|---|---|
-| id | texte (cuid) | clé primaire | Identifiant non devinable |
+| id | texte (cuid) | clé primaire | Identifiant non séquentiel |
 | user_id | texte | clé étrangère → users.id, NOT NULL | Propriétaire |
 | name | texte | NOT NULL, 1 à 80 caractères (Zod) | Nom choisi par l'utilisateur |
 | rootPc | entier | NOT NULL, 0 à 11 (Zod) | Fondamentale (Do = 0) |
 | scaleOrChord | texte | NOT NULL | Clé de gamme ou type d'accord |
-| type | texte | NOT NULL, scale / chord / progression | Nature du preset |
+| type | texte | NOT NULL, scale / chord / progression (Zod) | Nature du preset |
 | cagedPos | texte | nullable | Forme CAGED (accords) |
 | description | texte | nullable | Description (progressions) |
 | chords | JSON (jsonb) | nullable | Liste d'accords d'une progression |
@@ -19,14 +21,20 @@ SGBD : PostgreSQL hébergé sur Neon (offre gratuite). ORM : Prisma 7. Schéma :
 
 ## MCD (Merise)
 
-- UTILISATEUR (0,n) — ENREGISTRE — (1,1) PRESET : un preset appartient à un seul utilisateur ; un utilisateur a zéro ou plusieurs presets.
-- UTILISATEUR (0,n) — SE CONNECTE VIA — (1,1) COMPTE : un compte OAuth (Google) par fournisseur ; un couple (fournisseur, identifiant chez le fournisseur) est unique.
-- UTILISATEUR (0,n) — OUVRE — (1,1) SESSION : une session appartient à un seul utilisateur.
-- JETON DE VÉRIFICATION : entité indépendante imposée par Auth.js.
+Diagramme : `mcd.png` (source `mcd.mmd`). Entités métier et attributs, sans types ni clés étrangères ; l'identifiant de chaque entité est souligné.
 
-Diagramme : `mcd.png` (source `mcd.mmd`).
+- UTILISATEUR (0,n) — ENREGISTRE — (1,1) PRESET : un preset appartient à un seul utilisateur ; un utilisateur a zéro ou plusieurs presets.
+- UTILISATEUR (0,n) — SE CONNECTE VIA — (1,1) COMPTE : un compte OAuth (Google) appartient à un seul utilisateur ; un couple (fournisseur, identifiant chez le fournisseur) est unique.
+- UTILISATEUR (0,n) — OUVRE — (1,1) SESSION : une session appartient à un seul utilisateur.
+- JETON DE VÉRIFICATION n'apparaît pas dans le MCD : c'est une entité technique imposée par Auth.js (vérification d'email), sans aucune association avec les autres entités et sans signification métier. Elle figure dans le MLD.
+
+## Passage MCD → MLD
+
+Chaque association (0,n)–(1,1) devient une clé étrangère `user_id` dans la table du côté (1,1) (`presets`, `accounts`, `sessions`), qui référence `users.id` avec `ON DELETE CASCADE`. Aucune association (n,n) : aucune table d'association n'est nécessaire.
 
 ## MLD
+
+Diagramme : `mld.png` (source `mld.mmd`), avec les noms physiques des colonnes et leurs types.
 
 Notation : **clé primaire** en gras, #clé étrangère.
 
@@ -42,10 +50,10 @@ Toutes les clés étrangères `user_id` référencent `users.id` avec `ON DELETE
 
 - **Suppression en cascade** (`onDelete: Cascade`) : supprimer un utilisateur supprime ses comptes, sessions et presets (pas de données orphelines, conformité RGPD).
 - **Email unique** : un même email ne crée pas deux utilisateurs.
-- **Identifiants cuid** : non séquentiels, ils ne révèlent pas le nombre d'enregistrements et ne sont pas devinables.
+- **Identifiants cuid** : non séquentiels, difficilement prédictibles ; ils ne révèlent pas le nombre d'enregistrements.
 - **Colonne JSON `chords`** : une progression est toujours lue et écrite en bloc ; une table d'association ne serait jamais interrogée accord par accord. Le format est validé côté serveur (Zod) avant écriture.
 - **Une seule table Preset** pour gammes, accords et progressions, discriminée par `type` : les attributs sont très proches ; les attributs spécifiques sont nullables.
-- **Nommage** : modèles Prisma en camelCase, tables en snake_case via `@@map`. Les colonnes des tables Auth.js et la clé étrangère `user_id` sont en snake_case via `@map` ; les colonnes propres aux presets (`rootPc`, `scaleOrChord`, `cagedPos`, `createdAt`) ont gardé le nom Prisma, déjà présent en production. Les renommer demanderait une migration dédiée.
+- **Nommage** : modèles Prisma en PascalCase, tables en snake_case via `@@map`. Seules les colonnes `user_id`, `provider_account_id`, `session_token` et `email_verified` sont renommées via `@map` ; les autres noms snake_case des tables Auth.js (`refresh_token`, `access_token`, `expires_at`, `token_type`, `id_token`, `session_state`) sont directement les noms des champs Prisma. Les colonnes propres aux presets (`rootPc`, `scaleOrChord`, `cagedPos`, `createdAt`) ont gardé le nom Prisma, déjà présent en production ; les renommer demanderait une migration dédiée.
 
 ## Migrations
 
@@ -53,7 +61,7 @@ Toutes les clés étrangères `user_id` référencent `users.id` avec `ON DELETE
 - Mise en place de la référence (étapes manuelles) :
   1. Dans la console Neon, créer une branche `baseline-test` depuis la branche principale et copier sa chaîne de connexion.
   2. `DATABASE_URL="<url-de-la-branche>" pnpm prisma migrate resolve --applied 0_init` puis `DATABASE_URL="<url-de-la-branche>" pnpm prisma migrate status` : attendu `Database schema is up to date!`.
-  3. Sur la production : `pnpm prisma migrate resolve --applied 0_init && pnpm db:status`, puis supprimer la branche `baseline-test`.
+  3. Sur la production : juste avant, vérifier que `DATABASE_URL` (fichier `.env`) cible bien la branche principale Neon, ou relancer le contrôle d'écart `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` (attendu : code 0). Puis `pnpm prisma migrate resolve --applied 0_init && pnpm db:status`, et supprimer la branche `baseline-test`.
 - Les évolutions futures passent par `prisma migrate dev` (local) puis `pnpm db:migrate` (`prisma migrate deploy`) en production ; `pnpm db:status` affiche l'état des migrations.
 
 ## Données NoSQL

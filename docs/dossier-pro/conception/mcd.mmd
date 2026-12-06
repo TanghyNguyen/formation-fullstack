@@ -1,48 +1,20 @@
-erDiagram
-    USER ||--o{ ACCOUNT : "se connecte via"
-    USER ||--o{ SESSION : "ouvre"
-    USER ||--o{ PRESET : "enregistre"
-    USER {
-        string id PK "cuid"
-        string name "nullable"
-        string email UK "nullable"
-        datetime email_verified "nullable"
-        string image "nullable"
-    }
-    ACCOUNT {
-        string id PK "cuid"
-        string user_id FK
-        string type
-        string provider "UK (provider, provider_account_id)"
-        string provider_account_id
-        string refresh_token "nullable"
-        string access_token "nullable"
-        int expires_at "nullable"
-        string token_type "nullable"
-        string scope "nullable"
-        string id_token "nullable"
-        string session_state "nullable"
-    }
-    SESSION {
-        string id PK "cuid"
-        string session_token UK
-        string user_id FK
-        datetime expires
-    }
-    PRESET {
-        string id PK "cuid"
-        string user_id FK
-        string name
-        int rootPc "0..11"
-        string scaleOrChord
-        string type "scale | chord | progression"
-        string cagedPos "nullable"
-        string description "nullable"
-        json chords "nullable, progression uniquement"
-        datetime createdAt "défaut now()"
-    }
-    VERIFICATION_TOKEN {
-        string identifier "UK (identifier, token)"
-        string token
-        datetime expires
-    }
+flowchart LR
+    UTILISATEUR["<b>UTILISATEUR</b><hr/><u>identifiant</u><br/>nom<br/>email<br/>date de vérification de l'email<br/>image"]
+    PRESET["<b>PRESET</b><hr/><u>identifiant</u><br/>nom<br/>fondamentale<br/>gamme ou accord<br/>type<br/>position CAGED<br/>description<br/>accords<br/>date de création"]
+    COMPTE["<b>COMPTE</b><hr/><u>identifiant</u><br/>type<br/>fournisseur<br/>identifiant chez le fournisseur<br/>jetons d'accès, de rafraîchissement, d'identité<br/>expiration, portée, type de jeton, état"]
+    SESSION["<b>SESSION</b><hr/><u>identifiant</u><br/>jeton de session<br/>expiration"]
+    ENREGISTRE(["ENREGISTRE"])
+    SE_CONNECTE(["SE CONNECTE VIA"])
+    OUVRE(["OUVRE"])
+
+    UTILISATEUR ---|"0,n"| ENREGISTRE
+    ENREGISTRE ---|"1,1"| PRESET
+    UTILISATEUR ---|"0,n"| SE_CONNECTE
+    SE_CONNECTE ---|"1,1"| COMPTE
+    UTILISATEUR ---|"0,n"| OUVRE
+    OUVRE ---|"1,1"| SESSION
+
+    classDef entite fill:#ffffff,stroke:#5b4bb7,stroke-width:2px,text-align:left
+    classDef assoc fill:#ece9fb,stroke:#5b4bb7
+    class UTILISATEUR,PRESET,COMPTE,SESSION entite
+    class ENREGISTRE,SE_CONNECTE,OUVRE assoc
