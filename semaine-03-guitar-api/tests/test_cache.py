@@ -1,4 +1,5 @@
 import json
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -52,16 +53,32 @@ def test_redis_cache_roundtrip_serializes_json():
     assert backend.get("k") == {"a": 1}
 
 
-def test_redis_cache_unavailable_degrades_silently():
+def test_redis_cache_unavailable_degrades_with_warning(caplog):
     backend = RedisCache(BrokenRedisClient())
-    backend.set("k", {"a": 1}, ttl_seconds=60)
-    assert backend.get("k") is None
+    with caplog.at_level(logging.WARNING, logger="cache"):
+        backend.set("k", {"a": 1}, ttl_seconds=60)
+        assert backend.get("k") is None
+    messages = [record.getMessage() for record in caplog.records]
+    assert any("Redis SET failed" in m for m in messages)
+    assert any("Redis GET failed" in m for m in messages)
 
 
 def test_build_backend_without_upstash_env_is_memory(monkeypatch):
     monkeypatch.delenv("UPSTASH_REDIS_REST_URL", raising=False)
     monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
     assert build_cache_backend().name == "memory"
+
+
+def test_build_backend_without_upstash_env_logs_warning(monkeypatch, caplog):
+    monkeypatch.setenv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io")
+    monkeypatch.delenv("UPSTASH_REDIS_REST_TOKEN", raising=False)
+    with caplog.at_level(logging.WARNING, logger="cache"):
+        backend = build_cache_backend()
+    assert backend.name == "memory"
+    assert any(
+        record.levelno == logging.WARNING and "UPSTASH" in record.getMessage()
+        for record in caplog.records
+    )
 
 
 AI_CONTENT = json.dumps(

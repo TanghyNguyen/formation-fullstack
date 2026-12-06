@@ -65,6 +65,10 @@ def build_cache_backend() -> MemoryCache | RedisCache:
         from upstash_redis import Redis
 
         return RedisCache(Redis(url=url, token=token))
+    logger.warning(
+        "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN not configured: "
+        "using in-memory progressions cache (lost on restart, not shared)"
+    )
     return MemoryCache()
 
 
