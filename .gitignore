@@ -36,3 +36,6 @@ next-env.d.ts
 # playwright
 semaine-02-guitar-app/test-results/
 semaine-02-guitar-app/playwright-report/
+
+# Dossier professionnel : informations personnelles
+docs/dossier-pro/candidat.local.json

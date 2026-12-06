@@ -1,0 +1,18 @@
+{
+  "titre": "Concepteur Développeur d'Applications",
+  "organisme": "C2RT",
+  "illustrations": [
+    {
+      "titre": "Guitar App — page Accords : manche CAGED, diagramme d'accord et lecteur de progressions",
+      "image": "../../semaine-02-guitar-app/docs/screenshots/accords.png"
+    },
+    {
+      "titre": "Architecture de Guitar App : front Next.js (Vercel), API FastAPI (Render) et services externes",
+      "image": "conception/architecture.png"
+    },
+    {
+      "titre": "Modèle conceptuel des données (Merise)",
+      "image": "conception/mcd.png"
+    }
+  ]
+}
