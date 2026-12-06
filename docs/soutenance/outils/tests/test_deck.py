@@ -4,10 +4,17 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.util import Emu, Inches, Pt
 
+from contenu import SLIDES
 from deck import Slide, build_pptx, candidate_label
 
 ACCENT = RGBColor(0xE8, 0xA5, 0x4B)
 INK = RGBColor(0x12, 0x10, 0x0E)
+
+FORBIDDEN = ("sans assistance", "33 exécutions", "plusieurs fois par jour",
+             "j'utilise MongoDB", "hébergée sur Railway", "voici mes maquettes",
+             "bloque le déploiement")
+REQUIRED = ("C2RT", "CAGED", "première forme normale", "X-Forwarded-For",
+            "65", "34", "Groq", "ne bloque pas")
 
 
 def test_candidate_label_without_file(tmp_path):
@@ -99,6 +106,20 @@ def test_bullets_steps_code_and_missing_image(tmp_path):
         assert "docs/introuvable.png" in str(exc)
     else:
         raise AssertionError("une image absente doit lever FileNotFoundError")
+
+
+def test_twenty_five_slides_with_spoken_notes():
+    assert len(SLIDES) == 25
+    blob = "\n".join(s.title + s.notes + " ".join(s.bullets) for s in SLIDES)
+    for word in FORBIDDEN:
+        assert word not in blob
+    for word in REQUIRED:
+        assert word in blob
+    assert all(len(s.notes) >= 280 for s in SLIDES)
+    assert SLIDES[0].kind == "title" and SLIDES[-1].kind == "close"
+    assert any(s.image and s.image.endswith("architecture.png") for s in SLIDES)
+    assert any(s.image and s.image.endswith("mcd.png") for s in SLIDES)
+    assert any(s.image and s.image.endswith("capture-accords.png") for s in SLIDES)
 
 
 def _slide_text(slide) -> str:
