@@ -17,9 +17,11 @@ def main(argv: list[str] | None = None) -> int:
     failed = False
     for path in paths:
         try:
-            problems = lint_example(parse_example(path.read_text(encoding="utf-8"), path.stem))
+            problems = lint_example(parse_example(path.read_text(encoding="utf-8-sig"), path.stem))
         except ExampleError as exc:
             problems = [str(exc)]
+        except (OSError, UnicodeDecodeError) as exc:
+            problems = [f"{path.stem} : lecture impossible ({exc})"]
         status = "OK" if not problems else "À REVOIR"
         print(f"{path.name} : {status}")
         for problem in problems:

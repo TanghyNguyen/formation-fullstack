@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -38,6 +39,12 @@ class Example:
 
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
 INLINE = re.compile(r"\*\*(.+?)\*\*|`([^`]+)`")
+CODE_SPAN = re.compile(r"`[^`]+`")
+EMPHASIS = re.compile(r"__\S(?:.*?\S)?__|\*\S(?:[^*]*?\S)?\*|(?<!\w)_\S(?:[^_]*?\S)?_(?!\w)")
+NUMBERED = re.compile(r"\d+[.)] ")
+OTHER_BULLET = re.compile(r"([*+–—]) ")
+RULE = re.compile(r"(?:-{3,}|\*{3,}|_{3,})")
+CONTINUATION_INDENT = "  "
 REQUIRED_KEYS = ("activite", "exemple", "service", "du", "au")
 HEADINGS = {
     "tâches": "taches",
@@ -88,54 +95,110 @@ def _parse_front_matter(raw: str, slug: str) -> dict[str, str]:
         key, separator, value = line.partition(":")
         if not separator:
             raise ExampleError(f"{slug} : ligne d'en-tête invalide « {line} »")
-        meta[key.strip()] = value.strip()
+        key = key.strip()
+        if key in meta:
+            raise ExampleError(f"{slug} : champ « {key} » en double")
+        meta[key] = value.strip()
     missing = [key for key in REQUIRED_KEYS if not meta.get(key)]
     if missing:
         raise ExampleError(f"{slug} : champs manquants {', '.join(missing)}")
     return meta
 
 
-def _parse_sections(body: str, slug: str) -> dict[str, tuple[Block, ...]]:
+def _line_error(slug: str, number: int, line: str, reason: str) -> ExampleError:
+    return ExampleError(f"{slug} : ligne {number} « {line} » : {reason}")
+
+
+def _unsupported_line(line: str) -> str | None:
+    if line.startswith("#") and not line.startswith("## "):
+        return "titre non supporté (seuls les titres « ## » des rubriques sont permis)"
+    if RULE.fullmatch(line):
+        return "ligne horizontale non supportée"
+    if NUMBERED.match(line):
+        return "liste numérotée non supportée : utiliser « - »"
+    bullet = OTHER_BULLET.match(line)
+    if bullet:
+        return f"puce « {bullet.group(1)} » non supportée : utiliser « - »"
+    return None
+
+
+def _unsupported_inline(text: str) -> str | None:
+    outside_code = CODE_SPAN.sub("", text)
+    if "`" in outside_code:
+        return "« ` » non fermé"
+    if outside_code.count("**") % 2:
+        return "« ** » non fermé"
+    if EMPHASIS.search(outside_code.replace("**", "")):
+        return "mise en forme non supportée : seuls **gras** et `code` sont pris en charge"
+    return None
+
+
+def _section_key(title: str, slug: str, seen: Mapping[str, object]) -> str:
+    key = HEADINGS.get(unicodedata.normalize("NFC", title).casefold())
+    if key is None:
+        raise ExampleError(f"{slug} : section inconnue « {title} »")
+    if key in seen:
+        raise ExampleError(f"{slug} : section « {title} » en double")
+    return key
+
+
+def _parse_sections(body: str, slug: str, first_line: int) -> dict[str, tuple[Block, ...]]:
     sections: dict[str, list[Block]] = {}
     current: str | None = None
-    paragraph: list[str] = []
+    lines: list[str] = []
+    bullet = False
+    start = (0, "")
 
     def flush() -> None:
-        if paragraph and current is not None:
-            sections[current].append(Block(parse_inline(" ".join(paragraph))))
-        paragraph.clear()
+        nonlocal bullet
+        if lines and current is not None:
+            text = " ".join(lines)
+            reason = _unsupported_inline(text)
+            if reason:
+                raise _line_error(slug, *start, reason)
+            sections[current].append(Block(parse_inline(text), bullet=bullet))
+        lines.clear()
+        bullet = False
 
-    for raw in body.splitlines():
+    for number, raw in enumerate(body.splitlines(), start=first_line):
         line = raw.strip()
+        if not line:
+            flush()
+            continue
+        reason = _unsupported_line(line)
+        if reason:
+            raise _line_error(slug, number, line, reason)
         if line.startswith("## "):
             flush()
-            title = line[3:].strip()
-            key = HEADINGS.get(title.casefold())
-            if key is None:
-                raise ExampleError(f"{slug} : section inconnue « {title} »")
-            if key in sections:
-                raise ExampleError(f"{slug} : section « {title} » en double")
-            current = key
+            current = _section_key(line[3:].strip(), slug, sections)
             sections[current] = []
-        elif not line:
-            flush()
         elif current is None:
             raise ExampleError(f"{slug} : texte avant la première section")
         elif line.startswith("- "):
             flush()
-            sections[current].append(Block(parse_inline(line[2:].strip()), bullet=True))
+            lines.append(line[2:].strip())
+            bullet, start = True, (number, line)
+        elif bullet and raw.startswith(CONTINUATION_INDENT):
+            lines.append(line)
         else:
-            paragraph.append(line)
+            if bullet:
+                flush()
+            if not lines:
+                start = (number, line)
+            lines.append(line)
     flush()
 
-    missing = [key for key in REQUIRED_SECTIONS if not sections.get(key)]
+    empty = [key for key, blocks in sections.items() if not blocks]
+    if empty:
+        raise ExampleError(f"{slug} : section « {SECTION_LABELS[empty[0]]} » vide")
+    missing = [key for key in REQUIRED_SECTIONS if key not in sections]
     if missing:
         raise ExampleError(f"{slug} : sections manquantes {', '.join(missing)}")
     return {key: tuple(blocks) for key, blocks in sections.items()}
 
 
 def parse_example(text: str, slug: str) -> Example:
-    match = FRONT_MATTER.match(text.replace("\r\n", "\n"))
+    match = FRONT_MATTER.match(text.removeprefix("\ufeff").replace("\r\n", "\n"))
     if match is None:
         raise ExampleError(f"{slug} : en-tête --- manquant")
     meta = _parse_front_matter(match.group(1), slug)
@@ -153,7 +216,7 @@ def parse_example(text: str, slug: str) -> Example:
         service=meta["service"],
         du=du,
         au=au,
-        sections=_parse_sections(match.group(2), slug),
+        sections=_parse_sections(match.group(2), slug, first_line=match.group(1).count("\n") + 4),
     )
 
 

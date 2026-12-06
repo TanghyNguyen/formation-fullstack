@@ -79,6 +79,95 @@ def test_parse_example_rejects_invalid_files(text, message):
         parse_example(text, "x")
 
 
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("## Moyens", "### Moyens", r"ligne 15 « ### Moyens » : titre non supporté"),
+        ("## Moyens", "# Moyens", r"ligne 15 « # Moyens » : titre non supporté"),
+        ("- Je teste.", "1. Je teste.", r"ligne 13 « 1\. Je teste\. » : liste numérotée non supportée : utiliser « - »"),
+        ("- Je teste.", "2) Je teste.", r"ligne 13 .* liste numérotée non supportée"),
+        ("- Je teste.", "* Je teste.", r"ligne 13 .* puce « \* » non supportée : utiliser « - »"),
+        ("- Je teste.", "+ Je teste.", r"ligne 13 .* puce « \+ » non supportée : utiliser « - »"),
+        ("- Je teste.", "– Je teste.", r"ligne 13 .* puce « – » non supportée : utiliser « - »"),
+        ("- Je teste.", "— Je teste.", r"ligne 13 .* puce « — » non supportée : utiliser « - »"),
+        ("React 19.", "React 19.\n\n---", r"ligne 18 « --- » : ligne horizontale non supportée"),
+        ("sur deux lignes.", "sur **deux lignes.", r"ligne 9 .* « \*\* » non fermé"),
+        ("sur deux lignes.", "sur `deux lignes.", r"ligne 9 .* « ` » non fermé"),
+        ("React 19.", "React *19*.", r"ligne 16 « React .* » : mise en forme non supportée : seuls \*\*gras\*\* et `code` sont pris en charge"),
+        ("React 19.", "React __19__.", r"ligne 16 « React .* » : mise en forme non supportée : seuls \*\*gras\*\* et `code` sont pris en charge"),
+        ("React 19.", "React _19_.", r"ligne 16 « React .* » : mise en forme non supportée : seuls \*\*gras\*\* et `code` sont pris en charge"),
+    ],
+)
+def test_parse_example_rejects_unsupported_markdown(old, new, message):
+    with pytest.raises(ExampleError, match=r"^x : " + message):
+        parse_example(VALID.replace(old, new), "x")
+
+
+def test_bold_split_across_paragraph_lines_is_balanced():
+    text = VALID.replace("le **manche interactif**\nsur", "le **manche\ninteractif** sur")
+    taches = parse_example(text, "x").sections["taches"]
+    assert taches[0].spans[1] == Span("manche interactif", bold=True)
+
+
+def test_snake_case_and_emphasis_inside_code_are_allowed():
+    text = VALID.replace("React 19.", "Le fichier mon_module et `__init__.py` ou `*.tsx`.")
+    assert parse_example(text, "x").sections["moyens"]
+
+
+def test_indented_line_continues_previous_bullet():
+    text = VALID.replace("- Je crée `FretBoard.tsx`.", "- Je crée `FretBoard.tsx`\n  pour le manche.")
+    taches = parse_example(text, "x").sections["taches"]
+
+    assert taches[1] == Block(
+        (Span("Je crée "), Span("FretBoard.tsx", code=True), Span(" pour le manche.")), bullet=True
+    )
+    assert taches[2] == Block((Span("Je teste."),), bullet=True)
+
+
+def test_unindented_line_after_bullet_starts_paragraph():
+    text = VALID.replace("- Je teste.", "- Je teste.\nPuis je livre.")
+    taches = parse_example(text, "x").sections["taches"]
+
+    assert taches[2] == Block((Span("Je teste."),), bullet=True)
+    assert taches[3] == Block((Span("Puis je livre."),))
+
+
+def test_crlf_and_bom_are_accepted():
+    example = parse_example("\ufeff" + VALID.replace("\n", "\r\n"), "x")
+    assert example.sections["taches"][2] == Block((Span("Je teste."),), bullet=True)
+
+
+def test_heading_titles_are_nfc_normalized():
+    text = VALID.replace("## Tâches", "## Ta\u0302ches")
+    assert "taches" in parse_example(text, "x").sections
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (VALID.replace("## Moyens\nReact 19.\n", "## Moyens\n\n"), "section « Moyens » vide"),
+        (VALID.replace("Rien.\n", ""), "section « Informations complémentaires » vide"),
+        (VALID + "\n## Moyens\nEncore.\n", "section « Moyens » en double"),
+        (VALID.replace("exemple: 2\n", "exemple: 2\nexemple: 3\n"), "champ « exemple » en double"),
+        (VALID.replace("exemple: 2\n", "exemple 2\n"), "ligne d'en-tête invalide « exemple 2 »"),
+        (VALID.replace("activite: 1", "activite: un"), "en-tête invalide"),
+    ],
+)
+def test_parse_example_reports_clear_structure_errors(text, message):
+    with pytest.raises(ExampleError, match=message):
+        parse_example(text, "x")
+
+
+def test_parse_inline_handles_mixed_bold_and_code():
+    assert parse_inline("Le **gras** puis `code` fin") == (
+        Span("Le "),
+        Span("gras", bold=True),
+        Span(" puis "),
+        Span("code", code=True),
+        Span(" fin"),
+    )
+
+
 def test_parse_inline_handles_plain_text():
     assert parse_inline("Texte simple") == (Span("Texte simple"),)
 
