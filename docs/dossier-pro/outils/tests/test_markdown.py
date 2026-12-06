@@ -103,6 +103,40 @@ def test_parse_example_rejects_unsupported_markdown(old, new, message):
         parse_example(VALID.replace(old, new), "x")
 
 
+def test_code_inside_bold_is_rejected():
+    text = VALID.replace("le **manche interactif**", "le **manche `FretBoard`**")
+    with pytest.raises(ExampleError, match=r"^x : ligne 9 .* : code dans du gras non supporté"):
+        parse_example(text, "x")
+
+
+def test_unsupported_formatting_message_hints_at_code_for_file_names():
+    with pytest.raises(ExampleError, match=r"\(mettre les noms de fichiers entre ` `\)$"):
+        parse_example(VALID.replace("React 19.", "Le fichier __init__.py."), "x")
+
+
+@pytest.mark.parametrize("second_line", ["— comme prévu — sur deux lignes.", "2026. Ensuite sur deux lignes.", "#12 sur deux lignes."])
+def test_wrapped_paragraph_lines_skip_line_start_checks(second_line):
+    text = VALID.replace("sur deux lignes.", second_line)
+    taches = parse_example(text, "x").sections["taches"]
+    assert taches[0].spans[-1] == Span(" " + second_line)
+
+
+def test_hash_without_space_starts_a_paragraph():
+    text = VALID.replace("React 19.", "#12 React 19.")
+    assert parse_example(text, "x").sections["moyens"][0] == Block((Span("#12 React 19."),))
+
+
+def test_line_start_checks_apply_after_a_bullet():
+    with pytest.raises(ExampleError, match="liste numérotée non supportée"):
+        parse_example(VALID.replace("- Je teste.", "- Je teste.\n1. Puis."), "x")
+
+
+def test_tab_indented_line_continues_previous_bullet():
+    text = VALID.replace("- Je teste.", "- Je teste\n\tpuis je livre.")
+    taches = parse_example(text, "x").sections["taches"]
+    assert taches[2] == Block((Span("Je teste puis je livre."),), bullet=True)
+
+
 def test_bold_split_across_paragraph_lines_is_balanced():
     text = VALID.replace("le **manche interactif**\nsur", "le **manche\ninteractif** sur")
     taches = parse_example(text, "x").sections["taches"]

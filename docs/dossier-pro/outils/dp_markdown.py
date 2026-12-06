@@ -43,8 +43,9 @@ CODE_SPAN = re.compile(r"`[^`]+`")
 EMPHASIS = re.compile(r"__\S(?:.*?\S)?__|\*\S(?:[^*]*?\S)?\*|(?<!\w)_\S(?:[^_]*?\S)?_(?!\w)")
 NUMBERED = re.compile(r"\d+[.)] ")
 OTHER_BULLET = re.compile(r"([*+–—]) ")
+OTHER_HEADING = re.compile(r"#+ ")
 RULE = re.compile(r"(?:-{3,}|\*{3,}|_{3,})")
-CONTINUATION_INDENT = "  "
+CONTINUATION_INDENTS = ("  ", "\t")
 REQUIRED_KEYS = ("activite", "exemple", "service", "du", "au")
 HEADINGS = {
     "tâches": "taches",
@@ -109,11 +110,9 @@ def _line_error(slug: str, number: int, line: str, reason: str) -> ExampleError:
     return ExampleError(f"{slug} : ligne {number} « {line} » : {reason}")
 
 
-def _unsupported_line(line: str) -> str | None:
-    if line.startswith("#") and not line.startswith("## "):
+def _unsupported_block_start(line: str) -> str | None:
+    if OTHER_HEADING.match(line):
         return "titre non supporté (seuls les titres « ## » des rubriques sont permis)"
-    if RULE.fullmatch(line):
-        return "ligne horizontale non supportée"
     if NUMBERED.match(line):
         return "liste numérotée non supportée : utiliser « - »"
     bullet = OTHER_BULLET.match(line)
@@ -123,13 +122,15 @@ def _unsupported_line(line: str) -> str | None:
 
 
 def _unsupported_inline(text: str) -> str | None:
+    if any(match.group(1) and "`" in match.group(1) for match in INLINE.finditer(text)):
+        return "code dans du gras non supporté"
     outside_code = CODE_SPAN.sub("", text)
     if "`" in outside_code:
         return "« ` » non fermé"
     if outside_code.count("**") % 2:
         return "« ** » non fermé"
     if EMPHASIS.search(outside_code.replace("**", "")):
-        return "mise en forme non supportée : seuls **gras** et `code` sont pris en charge"
+        return "mise en forme non supportée : seuls **gras** et `code` sont pris en charge (mettre les noms de fichiers entre ` `)"
     return None
 
 
@@ -165,9 +166,8 @@ def _parse_sections(body: str, slug: str, first_line: int) -> dict[str, tuple[Bl
         if not line:
             flush()
             continue
-        reason = _unsupported_line(line)
-        if reason:
-            raise _line_error(slug, number, line, reason)
+        if RULE.fullmatch(line):
+            raise _line_error(slug, number, line, "ligne horizontale non supportée")
         if line.startswith("## "):
             flush()
             current = _section_key(line[3:].strip(), slug, sections)
@@ -178,12 +178,15 @@ def _parse_sections(body: str, slug: str, first_line: int) -> dict[str, tuple[Bl
             flush()
             lines.append(line[2:].strip())
             bullet, start = True, (number, line)
-        elif bullet and raw.startswith(CONTINUATION_INDENT):
+        elif bullet and raw.startswith(CONTINUATION_INDENTS):
             lines.append(line)
         else:
             if bullet:
                 flush()
             if not lines:
+                reason = _unsupported_block_start(line)
+                if reason:
+                    raise _line_error(slug, number, line, reason)
                 start = (number, line)
             lines.append(line)
     flush()
