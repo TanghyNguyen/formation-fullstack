@@ -19,7 +19,7 @@ Guitar App se déploie sur plusieurs services : le front sur Vercel, l'API sur R
 Résultat : les README et le guide décrivent la reconstruction des deux services étape par étape, et aucun secret ne figure dans le dépôt.
 
 ## Moyens
-Vercel, Render, Neon et Upstash ; Uvicorn ; Docker et Fly.io pour le conditionnement en conteneur ; Prisma 7.8 et ses commandes de migration ; `curl` pour les vérifications. Rédaction en Markdown dans les README et le guide. Outils : Cursor, GitHub. Documentation : Render, Vercel, Auth.js, Upstash.
+Vercel, Render, Neon et Upstash ; Uvicorn ; Docker et `fly.toml` (conditionnement préparé, non utilisé en production) ; Prisma 7.8 et ses commandes de migration ; `curl` pour les vérifications. Rédaction en Markdown dans les README et le guide. Outils : Cursor, GitHub. Documentation : Render, Vercel, Auth.js, Upstash.
 
 ## Avec qui
 Je prépare et rédige cette documentation individuellement, dans le cadre de ma formation au C2RT, suivi par les formateurs. Après un début de projet réalisé en partie seul en TypeScript, j'utilise l'assistant IA de Cursor pour structurer le guide, vérifier les réglages des plateformes et diagnostiquer les erreurs de déploiement. Je relis chaque instruction et je sais refaire chaque étape.

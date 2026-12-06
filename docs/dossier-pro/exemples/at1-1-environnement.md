@@ -15,7 +15,7 @@ Pour développer Guitar App, une application d'apprentissage de la guitare, j'ai
 
 La principale difficulté vient de Next.js 16, dont plusieurs API diffèrent de la plupart des tutoriels disponibles en ligne : par exemple, `cookies()` est asynchrone et doit être attendu avec `await`. Je prends donc l'habitude de lire la documentation fournie avec le paquet, dans `node_modules/next/dist/docs/`, avant d'écrire du code ; cette règle figure dans `AGENTS.md` depuis la création du projet.
 
-Le 18 juillet, j'ajoute une intégration continue GitHub Actions (`.github/workflows/ci.yml`) qui reconstruit l'environnement à chaque push : Python 3.12 et pytest pour l'API ; Node 22, pnpm 10, `pnpm install --frozen-lockfile` et la vérification des types pour le front. La génération du client Prisma exige une URL de base de données : je fournis une URL fictive, si bien que la CI ne se connecte jamais à la vraie base.
+Le 18 juillet, j'ajoute une intégration continue GitHub Actions (`.github/workflows/ci.yml`) qui reconstruit cet environnement à chaque push.
 
 ## Moyens
 Next.js 16.2.6, React 19.2.4, TypeScript 5, ESLint 9 et pnpm ; Prisma 7.8 avec `@prisma/adapter-pg` et une base PostgreSQL hébergée sur Neon ; Python avec FastAPI, Uvicorn, pytest et python-dotenv. Git et GitHub pour le versionnement, GitHub Actions pour l'intégration continue, Cursor comme éditeur. Documentation : documentation embarquée de Next.js et documentation officielle des autres outils.
