@@ -61,6 +61,7 @@ CHORD_LABELS_I18N: dict[str, dict[Locale, str]] = {
     "m7": {"fr": "Mineur 7", "en": "Minor 7"},
     "maj7": {"fr": "Majeur 7", "en": "Major 7"},
     "dim": {"fr": "Diminué", "en": "Diminished"},
+    "m7b5": {"fr": "Demi-diminué", "en": "Demi-diminué"},
     "aug": {"fr": "Augmenté", "en": "Augmented"},
     "sus2": {"fr": "Sus 2", "en": "Sus 2"},
     "sus4": {"fr": "Sus 4", "en": "Sus 4"},
@@ -74,7 +75,7 @@ CHORD_LABELS_I18N: dict[str, dict[Locale, str]] = {
 LIBRARY_GROUPS_I18N: dict[Locale, list[dict]] = {
     "fr": [
         {"title": "Triades", "keys": ["M", "m", "dim", "aug", "sus2", "sus4"]},
-        {"title": "Septièmes", "keys": ["7", "maj7", "m7"]},
+        {"title": "Septièmes", "keys": ["7", "maj7", "m7", "m7b5"]},
         {"title": "Neuvièmes", "keys": ["9", "maj9", "m9", "add9", "madd9"]},
     ],
     "en": [
@@ -82,7 +83,7 @@ LIBRARY_GROUPS_I18N: dict[Locale, list[dict]] = {
             "title": "Triads",
             "keys": ["M", "m", "dim", "aug", "sus2", "sus4"],
         },
-        {"title": "Sevenths", "keys": ["7", "maj7", "m7"]},
+        {"title": "Sevenths", "keys": ["7", "maj7", "m7", "m7b5"]},
         {
             "title": "Ninths",
             "keys": ["9", "maj9", "m9", "add9", "madd9"],

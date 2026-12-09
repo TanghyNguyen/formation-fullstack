@@ -5,6 +5,7 @@ export type ChordType =
   | "m7"
   | "maj7"
   | "dim"
+  | "m7b5"
   | "aug"
   | "sus2"
   | "sus4"

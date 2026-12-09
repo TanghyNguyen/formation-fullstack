@@ -9,6 +9,7 @@ CHORD_ORDER = [
     "m7",
     "maj7",
     "dim",
+    "m7b5",
     "aug",
     "sus2",
     "sus4",
@@ -26,6 +27,7 @@ CHORD_LABELS = {
     "m7": "Mineur 7",
     "maj7": "Majeur 7",
     "dim": "Diminué",
+    "m7b5": "Demi-diminué",
     "aug": "Augmenté",
     "sus2": "Sus 2",
     "sus4": "Sus 4",
@@ -43,6 +45,7 @@ CHORD_INTERVALS = {
     "m7": [0, 3, 7, 10],
     "maj7": [0, 4, 7, 11],
     "dim": [0, 3, 6],
+    "m7b5": [0, 3, 6, 10],
     "aug": [0, 4, 8],
     "sus2": [0, 2, 7],
     "sus4": [0, 5, 7],
@@ -55,7 +58,7 @@ CHORD_INTERVALS = {
 
 LIBRARY_GROUPS = [
     {"title": "Triades", "keys": ["M", "m", "dim", "aug", "sus2", "sus4"]},
-    {"title": "Septièmes", "keys": ["7", "maj7", "m7"]},
+    {"title": "Septièmes", "keys": ["7", "maj7", "m7", "m7b5"]},
     {"title": "Neuvièmes", "keys": ["9", "maj9", "m9", "add9", "madd9"]},
 ]
 
@@ -99,6 +102,13 @@ SHAPES: dict[str, dict[str, dict[str, int | list[int]]]] = {
         "A": {"off": [-1, 0, 1, 2, 1, 0], "rs": 1, "ro": 0},
         "E": {"off": [0, 1, 2, 0, 0, -1], "rs": 0, "ro": 0},
         "D": {"off": [-1, -1, 0, 1, 3, 1], "rs": 2, "ro": 0},
+    },
+    "m7b5": {
+        "C": {"off": [-1, 3, 4, 3, 4, -1], "rs": 1, "ro": 3},
+        "A": {"off": [-1, 0, 1, 0, 1, -1], "rs": 1, "ro": 0},
+        "G": {"off": [3, 1, 3, 0, 2, 1], "rs": 0, "ro": 3},
+        "E": {"off": [0, 1, 0, 0, 3, 0], "rs": 0, "ro": 0},
+        "D": {"off": [-1, -1, 0, 1, 1, 1], "rs": 2, "ro": 0},
     },
     "aug": {
         "A": {"off": [-1, 0, 3, 2, 2, -1], "rs": 1, "ro": 0},
