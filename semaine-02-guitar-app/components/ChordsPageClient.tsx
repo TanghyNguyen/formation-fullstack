@@ -18,7 +18,6 @@ import { fetchChordFrets } from "@/lib/guitar-api";
 import { NOTE_NAMES_SHARP } from "@/lib/notes";
 import type { CagedPosition, ChordType, DegreeStyles } from "@/lib/music-types";
 import CagedFretboard from "@/components/CagedFretboard";
-import FretBoard from "@/components/FretBoard";
 import ChordDiagram from "@/components/ChordDiagram";
 import ProgressionPlayer from "@/components/ProgressionPlayer";
 import SubmitButton from "@/components/SubmitButton";
@@ -198,12 +197,6 @@ export default function ChordsPageClient({
 
   const prefs = urlOverride ?? storedPrefs;
   const { rootPc, chordType, cagedPos, useFlats } = prefs;
-  const chordPositions = positionsByType[chordType] ?? [];
-  const chordIntervals = intervalsByType[chordType] ?? [];
-  const chordTones = useMemo(
-    () => new Set(chordIntervals.map((interval) => (rootPc + interval) % 12)),
-    [chordIntervals, rootPc],
-  );
 
   function updatePrefs(patch: Partial<AccordsPrefs>) {
     const next = { ...prefs, ...patch };
@@ -400,7 +393,6 @@ export default function ChordsPageClient({
         )}
       </div>
 
-      {chordPositions.length > 0 && (
       <div
         className="flex rounded-[10px] overflow-hidden border mb-6 w-full"
         style={{ borderColor: "var(--border)" }}
@@ -429,20 +421,9 @@ export default function ChordsPageClient({
           );
         })}
       </div>
-      )}
 
       <div className="flex flex-col lg:flex-row gap-4 items-start">
-        {chordPositions.length === 0 ? (
-          <FretBoard
-            highlightSet={chordTones}
-            rootPc={rootPc}
-            useFlats={useFlats}
-            onCellClick={(pc) => updatePrefs({ rootPc: pc })}
-            showDegrees
-            scaleIntervals={chordIntervals}
-            degreeStyles={degreeStyles}
-          />
-        ) : chordFrets ? (
+        {chordFrets ? (
           <>
             <div className="w-full overflow-x-auto lg:flex-1 lg:min-w-0">
               <CagedFretboard
